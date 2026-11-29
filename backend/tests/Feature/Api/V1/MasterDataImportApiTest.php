@@ -84,6 +84,33 @@ class MasterDataImportApiTest extends TestCase
         $this->assertDatabaseHas('companies', ['code' => 'IMP-EXISTING-CODE', 'name' => 'Existing Company']);
     }
 
+    public function test_every_supported_resource_reports_row_validation_errors(): void
+    {
+        $resources = [
+            'companies',
+            'branches',
+            'customers',
+            'customer_contacts',
+            'customer_items',
+            'price_lists',
+            'price_list_lines',
+            'uoms',
+            'materials',
+            'warehouses',
+            'suppliers',
+        ];
+
+        foreach ($resources as $resource) {
+            $response = $this->actingAs($this->admin)->postJson('/api/v1/master-data/import/' . $resource, [
+                'rows' => [[]],
+            ]);
+
+            $response->assertUnprocessable()
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('errors.row', 2);
+        }
+    }
+
     public function test_batch_import_enforces_master_manage_permission(): void
     {
         $staff = User::create([
