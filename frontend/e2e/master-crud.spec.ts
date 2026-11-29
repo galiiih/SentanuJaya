@@ -69,6 +69,29 @@ test.describe('Sentanu Jaya ERP customer master E2E', () => {
   });
 
 
+  test('master data imports a compressed OpenXML workbook with shared strings', async ({ page }) => {
+    await login(page);
+    await page.goto('/master');
+    await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+
+    const fixturePath = new URL('./fixtures/external-compressed-customer.xlsx.base64', import.meta.url);
+    const fixtureBase64 = await (await import('node:fs/promises')).readFile(fixturePath, 'utf8');
+    const workbook = Buffer.from(fixtureBase64.trim(), 'base64');
+
+    // The independent fixture is ZIP Deflate + sharedStrings, unlike the app's
+    // own inline-string/ZIP-Store writer. Assert its compression method explicitly.
+    expect(workbook.readUInt16LE(8)).toBe(8);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'external-compressed-customer.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: workbook,
+    });
+
+    await expect(page.getByText('EXT-XLSX-001')).toBeVisible();
+    await expect(page.getByText('External XLSX Customer')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Konfirmasi Import|Confirm Import/i })).toBeEnabled();
+  });
+
   test('master data submits customer import as one atomic batch request', async ({ page }) => {
     await login(page);
     await page.goto('/master');
