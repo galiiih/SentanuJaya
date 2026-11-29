@@ -22,11 +22,29 @@ import {
   Toast,
 } from './ui';
 
+const fetchAllMasterData = async (endpoint: string): Promise<any[]> => {
+  const records: any[] = [];
+  let page = 1;
+  let lastPage = 1;
+  do {
+    const response = await axios.get(endpoint, { params: { per_page: 200, page } });
+    const payload = response.data?.data;
+    const pageRows = Array.isArray(payload?.data) ? payload.data
+      : Array.isArray(payload) ? payload
+      : Array.isArray(response.data) ? response.data : [];
+    records.push(...pageRows);
+    const reportedLastPage = Number(payload?.last_page ?? payload?.meta?.last_page ?? response.data?.meta?.last_page);
+    lastPage = Number.isFinite(reportedLastPage) && reportedLastPage > 0 ? reportedLastPage : page;
+    page++;
+  } while (page <= lastPage);
+  return records;
+};
+
 const masterApi = {
   companies: {
     icon: Building2,
     label: 'Perusahaan',
-    list: () => axios.get('/api/v1/companies', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/companies'),
     create: (payload: any) => axios.post('/api/v1/companies', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/companies/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/companies/${id}`).then(r => r.data.data),
@@ -34,7 +52,7 @@ const masterApi = {
   branches: {
     icon: Building2,
     label: 'Cabang',
-    list: () => axios.get('/api/v1/branches', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/branches'),
     create: (payload: any) => axios.post('/api/v1/branches', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch('/api/v1/branches/' + id, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete('/api/v1/branches/' + id).then(r => r.data.data),
@@ -42,7 +60,7 @@ const masterApi = {
   customers: {
     icon: Building2,
     label: 'Customer',
-    list: () => axios.get('/api/v1/customers', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/customers'),
     create: (payload: any) => axios.post('/api/v1/customers', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/customers/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/customers/${id}`).then(r => r.data.data),
@@ -50,7 +68,7 @@ const masterApi = {
   customer_contacts: {
     icon: Users,
     label: 'Customer Contact',
-    list: () => axios.get('/api/v1/customer-contacts', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/customer-contacts'),
     create: (payload: any) => axios.post('/api/v1/customer-contacts', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/customer-contacts/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/customer-contacts/${id}`).then(r => r.data.data),
@@ -58,7 +76,7 @@ const masterApi = {
   customer_items: {
     icon: Wrench,
     label: 'Customer Item',
-    list: () => axios.get('/api/v1/customer-items', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/customer-items'),
     create: (payload: any) => axios.post('/api/v1/customer-items', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/customer-items/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/customer-items/${id}`).then(r => r.data.data),
@@ -66,7 +84,7 @@ const masterApi = {
   price_lists: {
     icon: Tag,
     label: 'Price List',
-    list: () => axios.get('/api/v1/price-lists', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/price-lists'),
     create: (payload: any) => axios.post('/api/v1/price-lists', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/price-lists/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/price-lists/${id}`).then(r => r.data.data),
@@ -74,7 +92,7 @@ const masterApi = {
   price_list_lines: {
     icon: FileSpreadsheet,
     label: 'Price List Line',
-    list: () => axios.get('/api/v1/price-list-lines', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/price-list-lines'),
     create: (payload: any) => axios.post('/api/v1/price-list-lines', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/price-list-lines/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/price-list-lines/${id}`).then(r => r.data.data),
@@ -82,7 +100,7 @@ const masterApi = {
   uoms: {
     icon: Layers,
     label: 'Satuan (UOM)',
-    list: () => axios.get('/api/v1/uoms', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/uoms'),
     create: (payload: any) => axios.post('/api/v1/uoms', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/uoms/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/uoms/${id}`).then(r => r.data.data),
@@ -90,7 +108,7 @@ const masterApi = {
   materials: {
     icon: Package,
     label: 'Material / Cat',
-    list: () => axios.get('/api/v1/materials', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/materials'),
     create: (payload: any) => axios.post('/api/v1/materials', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/materials/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/materials/${id}`).then(r => r.data.data),
@@ -98,7 +116,7 @@ const masterApi = {
   warehouses: {
     icon: Building2,
     label: 'Gudang',
-    list: () => axios.get('/api/v1/warehouses', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/warehouses'),
     create: (payload: any) => axios.post('/api/v1/warehouses', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/warehouses/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/warehouses/${id}`).then(r => r.data.data),
@@ -106,7 +124,7 @@ const masterApi = {
   suppliers: {
     icon: BookOpen,
     label: 'Supplier',
-    list: () => axios.get('/api/v1/suppliers', { params: { per_page: 200 } }).then(r => r.data.data.data || r.data.data),
+    list: () => fetchAllMasterData('/api/v1/suppliers'),
     create: (payload: any) => axios.post('/api/v1/suppliers', payload).then(r => r.data.data),
     update: (id: string, payload: any) => axios.patch(`/api/v1/suppliers/${id}`, payload).then(r => r.data.data),
     remove: (id: string) => axios.delete(`/api/v1/suppliers/${id}`).then(r => r.data.data),
@@ -172,6 +190,7 @@ export function MasterDataPage() {
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [bulkRows, setBulkRows] = useState<Record<string, string>[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkExportBusy, setBulkExportBusy] = useState(false);
   const [bulkValidationErrors, setBulkValidationErrors] = useState<string[]>([]);
   const bulkInputRef = useRef<HTMLInputElement>(null);
 
@@ -286,6 +305,8 @@ export function MasterDataPage() {
     return errors;
   };
   const handleBulkExport = async () => {
+    if (!isAdminOrOwner || bulkExportBusy) return;
+    setBulkExportBusy(true);
     try {
       const fields = bulkFields[tab];
       const endpoint = '/api/v1/' + ({ companies:'companies', branches:'branches', customers:'customers', customer_contacts:'customer-contacts', customer_items:'customer-items', price_lists:'price-lists', price_list_lines:'price-list-lines', uoms:'uoms', materials:'materials', warehouses:'warehouses', suppliers:'suppliers' } as Record<MasterKey,string>)[tab];
@@ -299,6 +320,7 @@ export function MasterDataPage() {
       saveXlsx('sentanu-jaya-' + tab + '-export.xlsx', tab, [fields, ...rows.map((item: any) => fields.map(field => item[field] ?? ''))]);
       setNotice(tr('Export ' + getMasterLabel(tab, en) + ' selesai.', getMasterLabel(tab, en) + ' export completed.'));
     } catch (err: any) { setError(apiError(err)); }
+    finally { setBulkExportBusy(false); }
   };
   const handleBulkTemplate = () => saveXlsx('sentanu-jaya-' + tab + '-template.xlsx', tab, [bulkFields[tab]]);
   const handleBulkFile = async (file: File | null) => {
@@ -659,7 +681,7 @@ export function MasterDataPage() {
 
       {isAdminOrOwner && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.5rem', marginBottom: '0.75rem' }}>
         <Button variant="ghost" onClick={() => bulkInputRef.current?.click()}><Upload size={16} /> {tr('Import', 'Import')} {getMasterLabel(tab, en)}</Button>
-        <Button variant="ghost" onClick={handleBulkExport}><Download size={16} /> {tr('Export Excel', 'Export Excel')} {getMasterLabel(tab, en)}</Button>
+        <Button variant="ghost" onClick={handleBulkExport} disabled={bulkExportBusy} loading={bulkExportBusy}><Download size={16} /> {tr("Export Excel", "Export Excel")} {getMasterLabel(tab, en)}</Button>
         <Button variant="ghost" onClick={handleBulkTemplate}><FileSpreadsheet size={16} /> {tr('Template Excel', 'Excel Template')}</Button>
         <input ref={bulkInputRef} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={e => void handleBulkFile(e.target.files?.[0] ?? null)} />
       </div>}
