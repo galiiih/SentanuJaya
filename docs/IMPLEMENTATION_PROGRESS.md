@@ -230,3 +230,36 @@ Remaining work:
 3. Verify XLSX interoperability with a real Excel/LibreOffice-produced workbook, including compressed third-party XLSX input.
 4. Expand backend and UI coverage for all 11 resources, especially foreign-key references, database-level duplicates, warehouse branch-scoped uniqueness, empty exports, and pagination.
 5. Perform Master Data UAT and record the outcome before marking Import/Export DONE.
+
+
+## Progress update — Master Data XLSX + atomic batch verification (2026-11-29)
+
+Status: IN_PROGRESS — implementation and CI/browser verification are green; external workbook interoperability and business UAT remain open.
+
+Latest branch state:
+- Branch: `feat/sidebar-collapse-navigation-new` (no branch change).
+- HEAD: `a9d5c9b63733f0e4fe63473aee5ef513b04dfdfb` — `fix(e2e): preserve XLSX filename during template re-import`.
+
+Root cause and correction:
+- The first full Browser E2E attempt failed in the XLSX template re-import assertion. The test was not reliably preserving the downloaded template's filename/extension through the file-input re-upload, so the import path did not exercise the intended XLSX parser behavior and the expected empty-template validation message was not observed.
+- Updated the E2E re-import setup to preserve the exact downloaded filename. This keeps the .xlsx extension intact and tests the correct parser branch; no production import validation was weakened to satisfy the test.
+- The rerun on HEAD `a9d5c9b` passed the complete Browser E2E workflow.
+
+Verification on HEAD `a9d5c9b63733f0e4fe63473aee5ef513b04dfdfb`:
+- Sentanu Jaya CI: PASS — backend PHPUnit, frontend TypeScript/production build, and lint.
+- PHP & PostgreSQL Tests: PASS.
+- Browser E2E: PASS — print Surat Jalan/Invoice, login intro, and full browser suite, including Master Data XLSX template/import and atomic batch success/rejection feedback.
+- The earlier run `46116578767` failed at the XLSX re-import test; the follow-up run `46122395411` passed. CI run `46122395381` and PHP/PostgreSQL run `46122395414` also passed.
+
+Current feature state:
+- Native XLSX generation/import and atomic batch import are implemented for all 11 supported Master Data resources.
+- Server-side batch is transactional, limited to 500 rows, enforces `master.manage`, and reuses each resource controller's validation/store behavior.
+- E2E covers customer batch submission as one request and UI retention/row-specific feedback on a rejected batch.
+- Do not mark feature DONE yet: the automated XLSX test currently verifies the generated workbook structure and parser self-read. A genuine Excel/LibreOffice-produced compressed workbook round-trip and Owner/business UAT are still required.
+- Existing known constraints remain: only the first worksheet is imported; client preflight cannot detect existing DB references/duplicates before submission (server validation/constraints remain authoritative); broader test matrix for all 11 resource foreign keys/database duplicates, empty exports, and pagination remains incomplete.
+
+Next:
+1. Add a realistic compressed XLSX fixture produced by an independent OpenXML writer (or verify an Excel/LibreOffice-generated workbook) and test import compatibility.
+2. Expand targeted coverage for all 11 resource schemas and DB-level duplicate/reference failures, ensuring failed batches fully roll back.
+3. Perform Master Data Import/Export UAT with actual business data and confirm template columns with Owner.
+4. Update this file again with actual outcomes; only then mark this feature DONE.
