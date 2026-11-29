@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,4 +141,72 @@ class MasterDataImportApiTest extends TestCase
             'rows' => array_fill(0, 501, ['code' => 'X', 'name' => 'X']),
         ])->assertUnprocessable();
     }
+
+    public function test_warehouse_database_unique_constraint_rolls_back_batch(): void
+    {
+        $company = Company::create([
+            'code' => 'IMP-WH-COMP-01',
+            'name' => 'Warehouse Import Company',
+            'timezone' => 'Asia/Jakarta',
+            'currency' => 'IDR',
+        ]);
+        $branch = Branch::create([
+            'company_id' => $company->id,
+            'code' => 'IMP-WH-BR-01',
+            'name' => 'Warehouse Import Branch',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson('/api/v1/master-data/import/warehouses', [
+            'rows' => [
+                ['branch_id' => $branch->id, 'code' => 'IMP-WH-DUP', 'name' => 'First warehouse'],
+                ['branch_id' => $branch->id, 'code' => 'IMP-WH-DUP', 'name' => 'Duplicate warehouse'],
+            ],
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('errors.row', 3);
+
+        // The second row violates the database unique index (branch_id, code).
+        // The first row must be rolled back with the failed batch.
+        $this->assertDatabaseMissing('warehouses', [
+            'branch_id' => $branch->id,
+            'code' => 'IMP-WH-DUP',
+        ]);
+    }
+
+    public function test_warehouse_code_can_repeat_across_different_branches(): void
+    {
+        $company = Company::create([
+            'code' => 'IMP-WH-COMP-02',
+            'name' => 'Warehouse Scope Company',
+            'timezone' => 'Asia/Jakarta',
+            'currency' => 'IDR',
+        ]);
+        $branchOne = Branch::create([
+            'company_id' => $company->id,
+            'code' => 'IMP-WH-BR-02',
+            'name' => 'Warehouse Branch One',
+        ]);
+        $branchTwo = Branch::create([
+            'company_id' => $company->id,
+            'code' => 'IMP-WH-BR-03',
+            'name' => 'Warehouse Branch Two',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson('/api/v1/master-data/import/warehouses', [
+            'rows' => [
+                ['branch_id' => $branchOne->id, 'code' => 'IMP-WH-SCOPED', 'name' => 'Warehouse One'],
+                ['branch_id' => $branchTwo->id, 'code' => 'IMP-WH-SCOPED', 'name' => 'Warehouse Two'],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.created_count', 2);
+
+        $this->assertDatabaseHas('warehouses', ['branch_id' => $branchOne->id, 'code' => 'IMP-WH-SCOPED']);
+        $this->assertDatabaseHas('warehouses', ['branch_id' => $branchTwo->id, 'code' => 'IMP-WH-SCOPED']);
+    }
+
 }
