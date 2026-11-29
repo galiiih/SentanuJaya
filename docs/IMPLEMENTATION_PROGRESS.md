@@ -263,3 +263,33 @@ Next:
 2. Expand targeted coverage for all 11 resource schemas and DB-level duplicate/reference failures, ensuring failed batches fully roll back.
 3. Perform Master Data Import/Export UAT with actual business data and confirm template columns with Owner.
 4. Update this file again with actual outcomes; only then mark this feature DONE.
+
+
+## Progress update — Independent compressed XLSX fixture verification (2026-11-29)
+
+Status: IN_PROGRESS — the independent compressed workbook parser test is now verified in CI; broader resource constraint coverage and business UAT remain open.
+
+Branch verification:
+- Branch remains `feat/sidebar-collapse-navigation-new`.
+- HEAD: `ee4e0cf875ecb559ee62dbc923e0c13ef16ecde2` — `test: cover compressed shared-string XLSX imports`.
+- No branch was created or switched.
+
+New interoperability regression test:
+- Added a minimal third-party-style XLSX fixture generated independently with Python's standard ZIP/OpenXML support, using ZIP Deflate compression and a sharedStrings table rather than the app's own workbook writer.
+- Added Browser E2E coverage in `frontend/e2e/master-crud.spec.ts` that verifies the fixture uses Deflate, uploads it through the Customer import flow, and checks that the parser preview displays the expected customer code and name.
+- Fixture: `frontend/e2e/fixtures/external-compressed-customer.xlsx.base64`.
+- This is stronger than the prior export-and-self-read test because the fixture was not produced by the app's XLSX writer. It still does not replace an actual Microsoft Excel/LibreOffice workbook UAT.
+
+Verification for HEAD `ee4e0cf875ecb559ee62dbc923e0c13ef16ecde2`:
+- Browser E2E run `46230357406`, job `141244575085`: PASS.
+- Browser steps passed, including Surat Jalan/Invoice print tests, login intro tests, and the full browser E2E suite containing the compressed shared-string XLSX import test.
+- Sentanu Jaya CI run `46230357448`: PASS (frontend build/lint and backend PHPUnit).
+- PHP & PostgreSQL run `46230357436`: PASS.
+- Therefore the new compressed shared-string XLSX fixture test is confirmed executed and passed; it is no longer pending.
+
+Remaining work:
+1. Test an actual Excel or LibreOffice-produced workbook with business-shaped Customer data; record application/version and round-trip outcome.
+2. Expand targeted backend tests across all 11 resources for valid references and database-level duplicate/foreign-key failures; specifically prove a later DB constraint failure rolls back earlier batch rows.
+3. Cover empty export and pagination/filter behavior where supported, and verify resource-specific import/export UI actions.
+4. Complete Owner/business UAT against actual Master Data records and confirm final template columns.
+5. Keep feature IN_PROGRESS until these remaining checks are complete; do not merge or deploy without authorization.
