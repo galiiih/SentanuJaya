@@ -72,6 +72,8 @@ const zipStore = (files: Array<{ name: string; content: string }>): Uint8Array =
 };
 
 const xmlEscape = (value: unknown): string => String(value ?? '')
+  // XML 1.0 forbids most C0 control characters even when escaped as text.
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
@@ -110,7 +112,8 @@ export const saveXlsx = (filename: string, sheetName: string, rows: unknown[][])
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url; link.download = filename; link.click();
-  URL.revokeObjectURL(url);
+  // Browsers may start consuming the download after click() returns.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const parseXml = (xml: string, partName: string): Document => {
