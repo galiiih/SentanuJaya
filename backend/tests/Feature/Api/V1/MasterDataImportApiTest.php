@@ -60,7 +60,7 @@ class MasterDataImportApiTest extends TestCase
         $this->assertDatabaseMissing('companies', ['code' => 'IMP-ROLLBACK-02']);
     }
 
-    public function test_duplicate_database_code_in_later_row_rolls_back_entire_batch(): void
+    public function test_duplicate_code_in_later_row_rolls_back_entire_batch(): void
     {
         Company::create([
             'code' => 'IMP-EXISTING-CODE',
