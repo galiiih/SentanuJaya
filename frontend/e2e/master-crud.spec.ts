@@ -69,6 +69,29 @@ test.describe('Sentanu Jaya ERP customer master E2E', () => {
   });
 
 
+  test('customer master list includes records from every API page', async ({ page }) => {
+    await login(page);
+    const requestedPages: string[] = [];
+    await page.route('**/api/v1/customers**', async route => {
+      const url = new URL(route.request().url());
+      const pageNumber = url.searchParams.get('page') ?? '1';
+      requestedPages.push(pageNumber);
+      const row = pageNumber === '2'
+        ? { id: 'e2e-list-page-2', code: 'E2E-LIST-PAGE-2', name: 'Customer List Page Two' }
+        : { id: 'e2e-list-page-1', code: 'E2E-LIST-PAGE-1', name: 'Customer List Page One' };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { data: [row], last_page: 2 } }),
+      });
+    });
+    await page.goto('/master');
+    await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+    await expect(page.getByText('Customer List Page One')).toBeVisible();
+    await expect(page.getByText('Customer List Page Two')).toBeVisible();
+    expect(requestedPages.sort()).toEqual(['1', '2']);
+  });
+
   test('master data export includes every API page in the XLSX file', async ({ page }) => {
     await login(page);
     await page.goto('/master');
