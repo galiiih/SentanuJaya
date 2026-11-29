@@ -293,3 +293,36 @@ Remaining work:
 3. Cover empty export and pagination/filter behavior where supported, and verify resource-specific import/export UI actions.
 4. Complete Owner/business UAT against actual Master Data records and confirm final template columns.
 5. Keep feature IN_PROGRESS until these remaining checks are complete; do not merge or deploy without authorization.
+
+
+## Progress update — Batch import resource validation coverage (2026-11-29)
+
+Status: IN_PROGRESS — all 11 resource validation paths now have backend regression coverage; full Browser E2E is running for the latest test change.
+
+Latest implementation/test commits:
+- `8a1ea08b` — add DB duplicate-code rollback regression for Company batch import.
+- `28412d41` — initial test iterating all 11 supported resource validators.
+- `cc772647` — improve assertion diagnostics to identify the resource and response.
+- `2c364b29` — correct test fixture row shape so each resource reaches its own store validation.
+
+Root cause of the new test's initial failure:
+- The first iteration sent an empty row `[]`.
+- Laravel's outer payload rule `rows.* => required|array` rejected the empty array before the controller's row loop; response was `Invalid import payload` with `rows.0` required, so no per-row error number could be produced.
+- This was a test setup issue, not a failure in the resource-specific import behavior.
+- Corrected the fixture to send a non-empty sentinel field `__invalid=test`. This passes the outer array presence rule and then triggers each resource's existing required-field validation. No production validation or business behavior was changed.
+
+Coverage added:
+- A single targeted feature test exercises all 11 supported resource routes: companies, branches, customers, customer_contacts, customer_items, price_lists, price_list_lines, uoms, materials, warehouses, and suppliers.
+- Each invalid row must return HTTP 422, `success=false`, and row number 2, verifying mapping and row-error wrapping.
+- The earlier DB-level duplicate Company code test verifies that a later unique-constraint failure rolls back the earlier successful row while preserving the pre-existing Company.
+
+Verification for commit `2c364b2904db4852942b9826866b8cab44d4dc6f`:
+- PHP & PostgreSQL run `46237135904`: PASS.
+- Sentanu Jaya CI run `46237135937`: PASS (backend PHPUnit, frontend TypeScript/production build, lint).
+- Browser E2E run `46237135935`: still IN_PROGRESS at the last check; integration tests and seed restore completed, frontend dependency install in progress. Do not treat Browser E2E as passed until the run finishes.
+
+Remaining:
+1. Finish and record Browser E2E for the all-resource test commit.
+2. Add database foreign-key/reference failure rollback and branch-scoped Warehouse duplicate behavior coverage.
+3. Validate Excel/LibreOffice workbook and perform Master Data Owner UAT.
+4. Keep Import/Export IN_PROGRESS; no merge/deploy without authorization.
