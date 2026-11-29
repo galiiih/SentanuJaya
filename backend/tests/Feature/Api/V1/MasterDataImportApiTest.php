@@ -60,6 +60,30 @@ class MasterDataImportApiTest extends TestCase
         $this->assertDatabaseMissing('companies', ['code' => 'IMP-ROLLBACK-02']);
     }
 
+    public function test_duplicate_database_code_in_later_row_rolls_back_entire_batch(): void
+    {
+        Company::create([
+            'code' => 'IMP-EXISTING-CODE',
+            'name' => 'Existing Company',
+            'timezone' => 'Asia/Jakarta',
+            'currency' => 'IDR',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson('/api/v1/master-data/import/companies', [
+            'rows' => [
+                ['code' => 'IMP-DUP-ROLLBACK-01', 'name' => 'Must Roll Back', 'timezone' => 'Asia/Jakarta', 'currency' => 'IDR'],
+                ['code' => 'IMP-EXISTING-CODE', 'name' => 'Duplicate Company', 'timezone' => 'Asia/Jakarta', 'currency' => 'IDR'],
+            ],
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('errors.row', 3);
+
+        $this->assertDatabaseMissing('companies', ['code' => 'IMP-DUP-ROLLBACK-01']);
+        $this->assertDatabaseHas('companies', ['code' => 'IMP-EXISTING-CODE', 'name' => 'Existing Company']);
+    }
+
     public function test_batch_import_enforces_master_manage_permission(): void
     {
         $staff = User::create([
