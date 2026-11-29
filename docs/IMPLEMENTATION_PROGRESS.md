@@ -365,3 +365,38 @@ Next:
 2. Review whether export should honor active filters if/when Master Data filtering is implemented; current export requests all pages for the selected resource.
 3. Perform actual Excel/LibreOffice workbook round-trip and Owner/business UAT for Master Data Import/Export. This requires an actual workbook and business acceptance; automated OpenXML fixture coverage does not replace it.
 4. Keep Import/Export IN_PROGRESS until UAT and final template-column approval are recorded.
+
+## Progress update — Export regression CI confirmation and review (2026-11-29)
+
+Status: IN_PROGRESS — the export pagination and empty-dataset regression tests are now confirmed passing in CI on `40b162ba71d67f63cf777674a6f93e5ceff90f4e`. Excel/LibreOffice interoperability and business UAT remain open, so Master Data Import/Export is not DONE.
+
+CI evidence for `40b162b` (all three workflows completed on the same commit SHA):
+- Browser E2E: PASS — https://github.com/galiiih/SentanuJaya/actions/runs/46253669784. Backend invoice/payment integration 25 passed (118 assertions); print tests 2 passed; login intro 11 passed; full browser suite 62 passed, 1 skipped (`numeric-input.spec.ts` legacy PO case, skipped by the test itself). The three export tests (XLSX template, every API page, header-only empty export) and the compressed shared-string import test all executed and passed.
+- Sentanu Jaya CI: PASS — run `46253669787`.
+- PHP & PostgreSQL Tests: PASS — run `46253669775`.
+
+Root cause of the earlier "cancelled" Browser E2E runs (`e5c0946`, `b8f611e`):
+- Not a Playwright Chromium installation failure and not an application defect. `.github/workflows/browser-e2e.yml` sets `concurrency: cancel-in-progress: true` per branch, so every newer push cancels the older Browser E2E run. The runs were superseded by the following documentation commits.
+- Practical rule: after pushing a code change, do not push again until its Browser E2E run finishes (about 30 minutes), otherwise the run is cancelled again and the new tests stay unconfirmed. Documentation-only pushes also cancel an in-flight run.
+
+Code review of export (`MasterDataPage.tsx` `handleBulkExport`, `utils/xlsx.ts`) — no defect requiring a change was found:
+- Export loops over every API page until `last_page`, using `per_page=200`; the loop is bounded by `last_page`, so it cannot paginate forever, and it only reads data (GET). API errors are shown through the existing error alert.
+- An empty table still yields a valid header-only workbook.
+
+Observations recorded for follow-up (found by code inspection; not reproduced, not changed):
+1. The export is complete, but the Master Data list screens load a single request with `per_page: 200` and then paginate client-side. A resource with more than 200 records would show only the first 200 rows on screen while export contains all rows.
+2. The XLSX writer writes every cell as an inline string, including numbers (prices, quantities). Excel shows them as text; this matters for the number-format part of the UAT checklist and should be decided with the Owner before changing the format.
+3. `xmlEscape` does not strip characters that are invalid in XML 1.0 (control characters such as `\x00-\x08`). A record containing such a character would produce a workbook that Excel offers to repair.
+4. The Export button has no busy/disabled state, so a double click starts two exports, and `saveXlsx` revokes the object URL immediately after `click()`.
+
+Master Data blank screen after save — status BLOCKED (not reproduced):
+- Reviewed `handleSave`, `loadData`, the column definitions for all 11 tabs, `DataTable`, and `AppErrorBoundary` (`main.tsx`, which already shows an error message instead of a blank page when a render error occurs). No render path that throws after a save was found by inspection.
+- A root-cause fix needs the exact entity and action sequence (or a browser console error / screenshot) from the affected environment. No speculative change was made.
+
+Verification limits of this session:
+- Frontend/backend dependencies could not be installed locally (package installs were refused), so TypeScript, build, lint, PHPUnit, and Playwright were not run locally; the CI results above are the evidence.
+
+Next:
+1. Owner/business UAT with a real Excel/LibreOffice workbook (BLOCKED until a workbook and Owner review are available).
+2. Decide with the Owner on observations 1–4 above; implement with regression tests once confirmed.
+3. Reproduce the Master Data blank screen with the exact entity/steps, then fix the root cause.
