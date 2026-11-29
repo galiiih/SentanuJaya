@@ -314,7 +314,7 @@ Root cause of the new test's initial failure:
 Coverage added:
 - A single targeted feature test exercises all 11 supported resource routes: companies, branches, customers, customer_contacts, customer_items, price_lists, price_list_lines, uoms, materials, warehouses, and suppliers.
 - Each invalid row must return HTTP 422, `success=false`, and row number 2, verifying mapping and row-error wrapping.
-- The earlier DB-level duplicate Company code test verifies that a later unique-constraint failure rolls back the earlier successful row while preserving the pre-existing Company.
+- The duplicate Company code test verifies that a later duplicate-validation failure rolls back the earlier successful row while preserving the pre-existing Company. This is validation-layer rollback coverage, not a simulated database unique-constraint race; genuine DB constraint-failure coverage remains open.
 
 Verification for commit `2c364b2904db4852942b9826866b8cab44d4dc6f`:
 - PHP & PostgreSQL run `46237135904`: PASS.
@@ -323,6 +323,6 @@ Verification for commit `2c364b2904db4852942b9826866b8cab44d4dc6f`:
 
 Remaining:
 1. Finish and record Browser E2E for the all-resource test commit.
-2. Add database foreign-key/reference failure rollback and branch-scoped Warehouse duplicate behavior coverage.
+2. Add foreign-key/reference failure rollback and branch-scoped Warehouse duplicate behavior coverage; distinguish controller validation failures from genuine database constraint failures.
 3. Validate Excel/LibreOffice workbook and perform Master Data Owner UAT.
 4. Keep Import/Export IN_PROGRESS; no merge/deploy without authorization.
