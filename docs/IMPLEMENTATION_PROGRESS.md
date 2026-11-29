@@ -326,3 +326,24 @@ Remaining:
 2. Add foreign-key/reference failure rollback and branch-scoped Warehouse duplicate behavior coverage; distinguish controller validation failures from genuine database constraint failures.
 3. Validate Excel/LibreOffice workbook and perform Master Data Owner UAT.
 4. Keep Import/Export IN_PROGRESS; no merge/deploy without authorization.
+
+
+## Progress update — Latest Master Data batch validation CI (2026-11-29)
+
+Status: IN_PROGRESS — all current automated checks passed for the latest validation-coverage changes; remaining work is targeted reference/database constraint coverage and business UAT.
+
+Branch/HEAD verification:
+- Branch: `feat/sidebar-collapse-navigation-new` (unchanged; no branch created or switched).
+- HEAD at verification: `e131cc21699568e0f8d669aed71f7dafc4140dc9` — `docs: clarify import rollback test coverage`.
+
+Latest workflow results for the current HEAD:
+- Sentanu Jaya CI run `46237272413`: PASS.
+- PHP & PostgreSQL run `46237272511`: PASS; the PostgreSQL PHPUnit job completed successfully.
+- Browser E2E run `46237272449`: PASS; complete browser workflow finished successfully, including Master Data import/export coverage.
+
+This confirms the all-11-resource validation test and corrected sentinel-row fixture are green on the current branch. The duplicate Company rollback test remains accurately classified as validation-layer rollback, not a genuine database unique-constraint failure.
+
+Next task:
+1. Add a meaningful rollback regression where a valid earlier row is followed by a row that fails a reference/foreign-key or database constraint, and verify the earlier row is absent after rollback. First inspect actual schema/controller validation to select a constraint that is not preempted by application validation; do not label validation rejection as DB constraint coverage.
+2. Add Warehouse branch+code scoped duplicate cases (same branch rejects; different branch permits) only if current tenant/company and branch setup supports this scenario.
+3. Keep actual Excel/LibreOffice business workbook and Owner UAT as external acceptance items; do not mark Import/Export DONE until those are completed.
