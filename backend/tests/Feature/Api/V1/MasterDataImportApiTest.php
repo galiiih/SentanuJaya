@@ -101,8 +101,10 @@ class MasterDataImportApiTest extends TestCase
         ];
 
         foreach ($resources as $resource) {
+            // A non-empty row passes the outer rows.* required rule, then
+            // reaches the resource-specific store validation.
             $response = $this->actingAs($this->admin)->postJson('/api/v1/master-data/import/' . $resource, [
-                'rows' => [[]],
+                'rows' => [['__invalid' => 'test']],
             ]);
 
             $response->assertUnprocessable()
