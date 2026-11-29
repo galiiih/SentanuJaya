@@ -347,3 +347,21 @@ Next task:
 1. Add a meaningful rollback regression where a valid earlier row is followed by a row that fails a reference/foreign-key or database constraint, and verify the earlier row is absent after rollback. First inspect actual schema/controller validation to select a constraint that is not preempted by application validation; do not label validation rejection as DB constraint coverage.
 2. Add Warehouse branch+code scoped duplicate cases (same branch rejects; different branch permits) only if current tenant/company and branch setup supports this scenario.
 3. Keep actual Excel/LibreOffice business workbook and Owner UAT as external acceptance items; do not mark Import/Export DONE until those are completed.
+
+## Progress update — Master Data export pagination and empty dataset regression (2026-11-29)
+
+Status: IN_PROGRESS — new export regression tests are committed; frontend CI and PHP/PostgreSQL tests passed, while Browser E2E is still running.
+
+Completed before this update:
+- Warehouse batch rollback test and branch-scoped duplicate behavior were added in commit `1a6733b19696a342bad426fc8e93ea8db729cb0b`.
+- All three workflows passed for that commit: Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E.
+- Added E2E tests in commit `e5c09461ccd0391d433476f041e0065a268bd0f0`:
+  - Export follows API pagination and includes data from both page 1 and page 2.
+  - Export with an empty table still downloads an XLSX with column headers.
+- CI for `e5c0946`: Sentanu Jaya CI PASS; PHP & PostgreSQL Tests PASS. Browser E2E had passed backend integration and frontend TypeScript/production build and was still at Playwright Chromium installation when last checked; the new export tests have not yet been confirmed by a completed Browser E2E run.
+
+Next:
+1. Confirm Browser E2E on `e5c0946`; investigate/fix if either new export test fails.
+2. Review whether export should honor active filters if/when Master Data filtering is implemented; current export requests all pages for the selected resource.
+3. Perform actual Excel/LibreOffice workbook round-trip and Owner/business UAT for Master Data Import/Export. This requires an actual workbook and business acceptance; automated OpenXML fixture coverage does not replace it.
+4. Keep Import/Export IN_PROGRESS until UAT and final template-column approval are recorded.
