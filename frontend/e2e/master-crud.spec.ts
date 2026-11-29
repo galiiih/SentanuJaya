@@ -69,6 +69,64 @@ test.describe('Sentanu Jaya ERP customer master E2E', () => {
   });
 
 
+  test('master data export includes every API page in the XLSX file', async ({ page }) => {
+    await login(page);
+    await page.goto('/master');
+    await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+
+    const requestedPages: string[] = [];
+    await page.route('**/api/v1/customers**', async route => {
+      const url = new URL(route.request().url());
+      const pageNumber = url.searchParams.get('page') ?? '1';
+      requestedPages.push(pageNumber);
+      const row = pageNumber === '2'
+        ? { code: 'E2E-EXPORT-PAGE-2', name: 'Customer Export Page Two' }
+        : { code: 'E2E-EXPORT-PAGE-1', name: 'Customer Export Page One' };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { data: [row], last_page: 2 } }),
+      });
+    });
+
+    const downloadEvent = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Export Excel.*Customer/i }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe('sentanu-jaya-customers-export.xlsx');
+    expect(requestedPages.sort()).toEqual(['1', '2']);
+
+    const path = await download.path();
+    expect(path).toBeTruthy();
+    const workbook = await (await import('node:fs/promises')).readFile(path!);
+    const xml = workbook.toString('utf8');
+    expect(xml).toContain('E2E-EXPORT-PAGE-1');
+    expect(xml).toContain('E2E-EXPORT-PAGE-2');
+  });
+
+  test('master data export still produces a header-only XLSX when the table is empty', async ({ page }) => {
+    await login(page);
+    await page.goto('/master');
+    await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+
+    await page.route('**/api/v1/customers**', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { data: [], last_page: 1 } }),
+      });
+    });
+
+    const downloadEvent = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Export Excel.*Customer/i }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe('sentanu-jaya-customers-export.xlsx');
+    const path = await download.path();
+    expect(path).toBeTruthy();
+    const workbook = await (await import('node:fs/promises')).readFile(path!);
+    expect(workbook.toString('utf8')).toContain('company_name');
+    expect(workbook.toString('utf8')).not.toContain('E2E-EMPTY-EXPORT');
+  });
+
   test('master data imports a compressed OpenXML workbook with shared strings', async ({ page }) => {
     await login(page);
     await page.goto('/master');
