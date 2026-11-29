@@ -106,8 +106,8 @@ class MasterDataImportApiTest extends TestCase
             ]);
 
             $response->assertUnprocessable()
-                ->assertJsonPath('success', false)
-                ->assertJsonPath('errors.row', 2);
+                ->assertJsonPath('success', false);
+            $this->assertSame(2, data_get($response->json(), 'errors.row'), $resource . ': ' . json_encode($response->json()));
         }
     }
 
