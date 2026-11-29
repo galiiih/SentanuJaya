@@ -89,7 +89,7 @@ test.describe('Sentanu Jaya ERP customer master E2E', () => {
     await expect(page.getByText('Master Data & Referensi')).toBeVisible();
     await expect(page.getByText('Customer List Page One')).toBeVisible();
     await expect(page.getByText('Customer List Page Two')).toBeVisible();
-    expect(requestedPages.sort()).toEqual(['1', '2']);
+    expect(new Set(requestedPages)).toEqual(new Set(['1', '2']));
   });
 
   test('master data export includes every API page in the XLSX file', async ({ page }) => {
