@@ -446,3 +446,32 @@ Next actionable backlog:
 4. BLOCKED — Blank screen after Master Data save requires exact entity/action sequence or console error to reproduce.
 
 Master Data Import/Export remains IN_PROGRESS until the external workbook and Owner acceptance are complete.
+
+
+## Progress update — Role-based browser navigation regression (2026-11-30)
+
+Status: DONE for browser navigation coverage; endpoint-specific business-action negative-path coverage remains TODO.
+
+Branch/HEAD verification:
+- Branch: `feat/sidebar-collapse-navigation-new`.
+- Code commit: `74d1d24129d5bcd62d8352cab92354d68bab5bb9` — `fix(e2e): align OWNER access test with role grants`.
+- The branch HEAD was verified at this commit before this documentation update.
+
+Root cause and correction:
+- Browser E2E initially expected OWNER not to see or access User Management.
+- This expectation contradicted the centralized role grants in `frontend/src/auth.tsx`: OWNER includes `userManage`.
+- Corrected `frontend/e2e/login-intro.spec.ts` to assert that OWNER can see and open User Management, matching the existing authorization contract.
+- No role grant, backend authorization, or business rule was changed. STAFF restrictions remain asserted for hidden navigation and direct-route denial.
+
+Verification for code commit `74d1d24129d5bcd62d8352cab92354d68bab5bb9`:
+- Browser E2E run `46390510703`: PASS.
+- PHP & PostgreSQL Tests run `46390510497`: PASS.
+- Sentanu Jaya CI run `46390510727`: PASS.
+- These are GitHub Actions results; no local test execution is claimed.
+
+Next:
+1. TODO — Add endpoint-specific negative-path tests for role-restricted business actions using existing permission contracts and realistic seeded roles. Do not change role grants without approval.
+2. BLOCKED — Master Data numeric-cell formatting requires Owner decision.
+3. BLOCKED — Real Excel/LibreOffice business workbook round-trip and Owner UAT.
+4. BLOCKED — Master Data blank-after-save requires exact entity/action sequence or browser console error to reproduce.
+5. Keep Master Data Import/Export IN_PROGRESS until workbook interoperability and Owner acceptance are complete.
