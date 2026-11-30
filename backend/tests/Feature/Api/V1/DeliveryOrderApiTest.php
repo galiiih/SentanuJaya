@@ -322,6 +322,50 @@ class DeliveryOrderApiTest extends TestCase
         $this->assertEquals('CANCELLED', $res2->json('data.status'));
     }
 
+    public function test_admin_cannot_cancel_submitted_sj_and_state_remains_unchanged(): void
+    {
+        $s = $this->seedBase();
+        $admin = $this->makeUser('admin');
+
+        $payload = [
+            'company_id' => $s['company']->id,
+            'branch_id' => $s['branch']->id,
+            'customer_id' => $s['customer']->id,
+            'customer_po_id' => $s['po']->id,
+            'delivery_date' => '2026-10-04',
+            'lines' => [[
+                'customer_item_id' => $s['item']->id,
+                'customer_po_line_id' => $s['poLine']->id,
+                'quantity' => 5,
+            ]],
+        ];
+
+        $created = $this->actingAs($admin)->postJson('/api/v1/delivery-orders', $payload);
+        $created->assertCreated();
+        $doId = $created->json('data.id');
+
+        $this->actingAs($admin)->postJson("/api/v1/delivery-orders/$doId/submit")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'SUBMITTED');
+
+        // ADMIN has delivery.cancel_draft, but only OWNER has delivery.cancel_posted.
+        $this->actingAs($admin)->postJson("/api/v1/delivery-orders/$doId/cancel")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $doId,
+            'status' => 'SUBMITTED',
+        ]);
+        $this->assertDatabaseMissing('custody_ledger', [
+            'reference_type' => 'DELIVERY_ORDER',
+            'reference_id' => $doId,
+        ]);
+        $this->assertDatabaseHas('custody_balances', [
+            'customer_item_id' => $s['item']->id,
+            'balance_quantity' => 20,
+        ]);
+    }
+
     public function test_owner_can_cancel_delivered(): void
     {
         $s = $this->seedBase();

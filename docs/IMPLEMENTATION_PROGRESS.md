@@ -475,3 +475,20 @@ Next:
 3. BLOCKED — Real Excel/LibreOffice business workbook round-trip and Owner UAT.
 4. BLOCKED — Master Data blank-after-save requires exact entity/action sequence or browser console error to reproduce.
 5. Keep Master Data Import/Export IN_PROGRESS until workbook interoperability and Owner acceptance are complete.
+
+
+## Progress update — Delivery Order permission negative-path coverage (2026-11-30)
+
+Status: IN_PROGRESS — added targeted API regression coverage; GitHub Actions verification is pending.
+
+- Reviewed the existing centralized role matrix and `DeliveryOrderController::cancel()`.
+- ADMIN has `delivery.cancel_draft` but does not have `delivery.cancel_posted`; OWNER has both. A submitted (not yet physically delivered) Surat Jalan may only be cancelled by OWNER.
+- Added a negative-path test that creates and submits an SJ as ADMIN, then verifies the cancel endpoint returns HTTP 403 and the SJ remains `SUBMITTED`. The test also verifies no custody ledger movement is created and the custody balance remains unchanged.
+- No controller authorization, role grant, stock/custody behavior, or business rule was changed.
+- Document Template permission review: STAFF is currently allowed to create/update/restore draft templates by controller checks; ADMIN/OWNER are required for activate/delete. There is no dedicated template permission key or explicit contrary business policy in the current permission matrix. This is recorded as a policy clarification item, not treated as a confirmed vulnerability; no speculative restriction was applied.
+
+Next:
+1. Confirm PHP & PostgreSQL and Browser E2E workflows for this test commit.
+2. Continue endpoint-specific negative-path coverage for other explicitly role-restricted business actions.
+3. Clarify intended STAFF draft-template management policy before changing it.
+4. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
