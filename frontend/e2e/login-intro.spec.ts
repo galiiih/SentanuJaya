@@ -3,17 +3,18 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
 const user = { id: 1, name: 'Admin Test', email: 'admin@sentanu.local', role: 'ADMIN' };
 
-async function mockApi(page: Page) {
+async function mockApi(page: Page, role: 'ADMIN' | 'OWNER' | 'STAFF' = 'ADMIN') {
   let loggedIn = false;
+  const roleUser = { ...user, role };
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^.*\/api\/v1/, '');
     const reply = (status: number, data: unknown, success = true) => route.fulfill({
       status, contentType: 'application/json',
       body: JSON.stringify({ success, message: success ? 'OK' : 'Unauthenticated', data }),
     });
-    if (path === '/auth/login') { loggedIn = true; return reply(200, user); }
+    if (path === '/auth/login') { loggedIn = true; return reply(200, roleUser); }
     if (path === '/auth/logout') { loggedIn = false; return reply(200, []); }
-    if (path === '/auth/me') return loggedIn ? reply(200, user) : reply(401, null, false);
+    if (path === '/auth/me') return loggedIn ? reply(200, roleUser) : reply(401, null, false);
     return reply(200, []);
   });
 }
@@ -163,6 +164,40 @@ test.describe('login intro animation', () => {
     await expect(page).toHaveURL(/\/login$/);
     await submitLogin(page);
     await expect(page.getByTestId('login-intro')).toBeVisible();
+  });
+
+  test('STAFF navigation hides finance/admin entries and blocks protected finance routes', async ({ page }) => {
+    await mockApi(page, 'STAFF');
+    await submitLogin(page);
+    await page.getByRole('button', { name: 'Lewati animasi pembuka' }).click();
+    await expect(page.getByTestId('login-intro')).toBeHidden({ timeout: 1500 });
+
+    const sidebar = page.locator('#main-sidebar-navigation');
+    await expect(sidebar.getByRole('link', { name: 'Surat Jalan' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Customer PO' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Invoice' })).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'Pembayaran' })).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'Laporan' })).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'User Management' })).toHaveCount(0);
+
+    await page.goto('/invoicing');
+    await expect(page).toHaveURL(/\\/403$/);
+    await page.goto('/reports');
+    await expect(page).toHaveURL(/\\/403$/);
+  });
+
+  test('OWNER can access invoice/report navigation but cannot access user management', async ({ page }) => {
+    await mockApi(page, 'OWNER');
+    await submitLogin(page);
+    await page.getByRole('button', { name: 'Lewati animasi pembuka' }).click();
+    await expect(page.getByTestId('login-intro')).toBeHidden({ timeout: 1500 });
+
+    const sidebar = page.locator('#main-sidebar-navigation');
+    await expect(sidebar.getByRole('link', { name: 'Invoice' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Laporan' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'User Management' })).toHaveCount(0);
+    await page.goto('/users');
+    await expect(page).toHaveURL(/\\/403$/);
   });
 
   test('card entrance animations are applied to dashboard cards after the intro', async ({ page }) => {
