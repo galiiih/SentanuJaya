@@ -188,7 +188,7 @@ test.describe('login intro animation', () => {
     await expect(page).toHaveURL(/\/403$/);
   });
 
-  test('OWNER can access invoice/report navigation but cannot access user management', async ({ page }) => {
+  test('OWNER navigation includes invoice, reports, and user management according to role permissions', async ({ page }) => {
     await mockApi(page, 'OWNER');
     await submitLogin(page);
     await page.getByRole('button', { name: 'Lewati animasi pembuka' }).click();
@@ -197,9 +197,10 @@ test.describe('login intro animation', () => {
     const sidebar = page.locator('#main-sidebar-navigation');
     await expect(sidebar.locator('a[href="/invoicing"]')).toBeVisible();
     await expect(sidebar.locator('a[href="/reports"]')).toBeVisible();
-    await expect(sidebar.locator('a[href="/users"]')).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/users"]')).toBeVisible();
     await page.goto('/users');
-    await expect(page).toHaveURL(/\/403$/);
+    await expect(page).toHaveURL(/\/users$/);
+    await expect(page.locator('#main-sidebar-navigation')).toBeVisible();
   });
 
   test('card entrance animations are applied to dashboard cards after the intro', async ({ page }) => {
