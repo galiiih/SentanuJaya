@@ -538,3 +538,26 @@ Next:
 2. BLOCKED — Numeric-cell format decision requires Owner.
 3. BLOCKED — Real Excel/LibreOffice workbook round-trip and Owner UAT.
 4. BLOCKED — Master Data blank-after-save needs reproducible entity/action sequence or browser console error.
+
+
+## Progress update — Warehouse form has no selectable Branch (2026-11-30)
+
+Status: IN_PROGRESS — reproduced symptom from the provided screenshot; database contents on the user's Ubuntu server have not been inspected.
+
+Observed:
+- In Master Data > Gudang > Tambah Gudang, the required Cabang select contains only the placeholder, so a warehouse cannot be linked to a branch.
+- This belongs to the existing Master Data Cabang/Gudang and stock-source backlog, but the exact empty Branch dropdown symptom was not previously tracked separately. It is now explicitly recorded here.
+
+Data source and root-cause investigation:
+- The Warehouse form options are populated from `GET /api/v1/branches`, stored in the frontend `branches` state, and rendered as `b.code — b.name`.
+- Warehouse creation requires `branch_id` referencing an existing row in `branches`.
+- The normal `DatabaseSeeder` creates the default company but does not create a Branch.
+- `LocalDevelopmentSeeder` creates a local-only company/branch/warehouse sample (company `SJ-LOCAL`, branch `HQ`, warehouse `WH-001`); it is not evidence that production/UAT has a branch.
+- Therefore the screenshot is consistent with an empty `branches` table in that environment. The screenshot alone cannot rule out a failed/unauthorized `GET /api/v1/branches`; check the page's reference-data error and Network response before treating this as confirmed database state.
+
+Required setup path:
+1. Master Data > Perusahaan: ensure the company record exists.
+2. Master Data > Cabang: create a branch and associate it with that company.
+3. Return to Master Data > Gudang and select the newly created branch.
+
+No automatic branch or warehouse was inserted and no production database was changed. Do not run seeders blindly on the Ubuntu server. Next: verify whether a Branch exists in the actual server database/API, then fix any reference-loading defect if the endpoint returns branches but the select remains empty; otherwise complete the missing master-data setup or decide whether a safe initial branch should be seeded.
