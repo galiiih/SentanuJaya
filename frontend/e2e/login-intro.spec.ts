@@ -27,7 +27,9 @@ async function submitLogin(page: Page) {
 }
 
 test.describe('login intro animation', () => {
-  test.beforeEach(async ({ page }) => { await mockApi(page); });
+  test.beforeEach(async ({ page }, testInfo) => {
+    if (!/STAFF navigation|OWNER can access/.test(testInfo.title)) await mockApi(page);
+  });
 
   test('plays after login, then hands over to the app with the sidebar visible', async ({ page }) => {
     await submitLogin(page);
@@ -193,9 +195,9 @@ test.describe('login intro animation', () => {
     await expect(page.getByTestId('login-intro')).toBeHidden({ timeout: 1500 });
 
     const sidebar = page.locator('#main-sidebar-navigation');
-    await expect(sidebar.getByRole('link', { name: 'Invoice' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: 'Laporan' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: 'User Management' })).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/invoicing"]')).toBeVisible();
+    await expect(sidebar.locator('a[href="/reports"]')).toBeVisible();
+    await expect(sidebar.locator('a[href="/users"]')).toHaveCount(0);
     await page.goto('/users');
     await expect(page).toHaveURL(/\/403$/);
   });
