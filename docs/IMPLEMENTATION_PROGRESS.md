@@ -492,3 +492,31 @@ Next:
 2. Continue endpoint-specific negative-path coverage for other explicitly role-restricted business actions.
 3. Clarify intended STAFF draft-template management policy before changing it.
 4. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
+
+## Progress update — Correct ADMIN authorization response for submitted Surat Jalan (2026-11-30)
+
+Status: IN_PROGRESS — controller authorization response corrected; GitHub Actions verification for this fix is pending.
+
+Root cause:
+- The prior regression test on commit `7cbd8fdaf26f0a66a1b1535b32e1a481d96c85ee` failed in PHPUnit: expected HTTP 403 but received HTTP 422.
+- `DeliveryOrderController::cancel()` first allowed the request through the general draft-cancel permission gate because ADMIN has `delivery.cancel_draft`. For a `SUBMITTED` SJ, the later status branch treated missing `delivery.cancel_posted` as a generic invalid state and threw a validation exception (422).
+- This was an authorization/response classification defect, not a database, PostgreSQL, frontend, or custody defect. The prior note attributing the failure to generic status validation is now made precise here.
+
+Fix:
+- In the locked transaction, a `SUBMITTED` SJ now explicitly requires `delivery.cancel_posted`; users without it receive HTTP 403.
+- The permission check remains inside the row-locked transaction to avoid relying on a stale status read.
+- Draft cancellation remains available to users with `delivery.cancel_draft`; OWNER retains submitted-SJ cancellation. Delivered/closed SJ remains non-cancellable under the existing business rule.
+- The existing regression test continues to verify ADMIN receives 403, the SJ remains `SUBMITTED`, no custody ledger movement is created, and custody balance is unchanged.
+- No role grants, financial rules, custody calculations, or business workflow were changed.
+
+Verification of prior test commit `7cbd8fd`:
+- Browser E2E run `46400973970`: PASS.
+- PHP & PostgreSQL run `46400974151`: FAIL only at `test_admin_cannot_cancel_submitted_sj_and_state_remains_unchanged` (expected 403, actual 422); remaining 189 tests passed.
+- Sentanu Jaya CI run `46400973896`: FAIL due to the same backend regression test.
+- Frontend build and lint completed successfully in the CI workflow.
+- No local test execution is claimed.
+
+Next:
+1. Run PHP & PostgreSQL, Sentanu Jaya CI, and Browser E2E against the authorization fix; wait for Browser E2E completion before another push.
+2. If all workflows pass, mark this targeted fix DONE and continue with the next endpoint-specific negative-path permission test.
+3. Keep unrelated BLOCKED UAT items unchanged: real Excel/LibreOffice workbook and Owner acceptance, numeric-cell format decision, and Master Data blank-after-save reproduction.

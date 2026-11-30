@@ -329,7 +329,9 @@ class DeliveryOrderController extends BaseApiController
 
             if ($locked->status === DeliveryOrder::STATUS_DRAFT) {
                 // Draft can be cancelled by users with draft-cancel permission.
-            } elseif ($locked->status === DeliveryOrder::STATUS_SUBMITTED && $canCancelPosted) {
+            } elseif ($locked->status === DeliveryOrder::STATUS_SUBMITTED) {
+                // A submitted SJ requires the posted-cancel permission; reject as authorization, not validation.
+                abort_unless($canCancelPosted, 403, __('delivery_order.errors.forbidden'));
                 // OWNER may cancel before physical delivery.
             } else {
                 throw ValidationException::withMessages(['status' => [__('delivery_order.errors.cannot_cancel')]]);
