@@ -520,3 +520,21 @@ Next:
 1. Run PHP & PostgreSQL, Sentanu Jaya CI, and Browser E2E against the authorization fix; wait for Browser E2E completion before another push.
 2. If all workflows pass, mark this targeted fix DONE and continue with the next endpoint-specific negative-path permission test.
 3. Keep unrelated BLOCKED UAT items unchanged: real Excel/LibreOffice workbook and Owner acceptance, numeric-cell format decision, and Master Data blank-after-save reproduction.
+
+
+## Verification update — Submitted Surat Jalan authorization fix (2026-11-30)
+
+Status: DONE — fix verified by all required GitHub Actions workflows.
+
+Verified code commit: `5fe50345af590ff2d3858df122761a4cd93b967e`
+- PHP & PostgreSQL Tests run `46409165404`: PASS.
+- Browser E2E run `46409165447`: PASS.
+- Sentanu Jaya CI run `46409165452`: PASS.
+
+The regression introduced by the ADMIN submitted-SJ cancellation test is resolved. ADMIN cancellation of a submitted SJ now returns 403; the regression test confirms the SJ status and custody balance remain unchanged. Draft cancellation behavior and OWNER permission are preserved.
+
+Next:
+1. TODO — Continue targeted endpoint-specific authorization negative-path coverage without changing the approved role matrix.
+2. BLOCKED — Numeric-cell format decision requires Owner.
+3. BLOCKED — Real Excel/LibreOffice workbook round-trip and Owner UAT.
+4. BLOCKED — Master Data blank-after-save needs reproducible entity/action sequence or browser console error.
