@@ -173,17 +173,17 @@ test.describe('login intro animation', () => {
     await expect(page.getByTestId('login-intro')).toBeHidden({ timeout: 1500 });
 
     const sidebar = page.locator('#main-sidebar-navigation');
-    await expect(sidebar.getByRole('link', { name: 'Surat Jalan' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: 'Customer PO' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: 'Invoice' })).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'Pembayaran' })).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'Laporan' })).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'User Management' })).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/delivery"]')).toBeVisible();
+    await expect(sidebar.locator('a[href="/customer-po"]')).toBeVisible();
+    await expect(sidebar.locator('a[href="/invoicing"]')).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/payments"]')).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/reports"]')).toHaveCount(0);
+    await expect(sidebar.locator('a[href="/users"]')).toHaveCount(0);
 
     await page.goto('/invoicing');
-    await expect(page).toHaveURL(/\\/403$/);
+    await expect(page).toHaveURL(/\/403$/);
     await page.goto('/reports');
-    await expect(page).toHaveURL(/\\/403$/);
+    await expect(page).toHaveURL(/\/403$/);
   });
 
   test('OWNER can access invoice/report navigation but cannot access user management', async ({ page }) => {
@@ -197,7 +197,7 @@ test.describe('login intro animation', () => {
     await expect(sidebar.getByRole('link', { name: 'Laporan' })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'User Management' })).toHaveCount(0);
     await page.goto('/users');
-    await expect(page).toHaveURL(/\\/403$/);
+    await expect(page).toHaveURL(/\/403$/);
   });
 
   test('card entrance animations are applied to dashboard cards after the intro', async ({ page }) => {
