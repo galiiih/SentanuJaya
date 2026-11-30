@@ -400,3 +400,30 @@ Next:
 1. Owner/business UAT with a real Excel/LibreOffice workbook (BLOCKED until a workbook and Owner review are available).
 2. Decide with the Owner on observations 1–4 above; implement with regression tests once confirmed.
 3. Reproduce the Master Data blank screen with the exact entity/steps, then fix the root cause.
+
+
+## Progress update — Master Data pagination regression and export hardening (2026-11-30)
+
+Status: IN_PROGRESS — automated regression coverage passed on the latest branch commit; real workbook interoperability and Owner UAT remain open.
+
+Branch/commit:
+- Branch: `feat/sidebar-collapse-navigation-new` (no branch change).
+- Latest verified code commit: `0cdc708332506347600218b8ca5031d010bf7315` — `test: allow repeated pagination requests in master list E2E`.
+
+Root cause and implementation:
+- Master Data list and export previously did not share a complete paginated fetch. The list requested only the first 200 records while the export independently paged through the API. This could make records beyond page 1 absent from the list.
+- `fetchAllMasterData(endpoint)` is now shared by list loading and export for all 11 Master Data resources, retrieving every API page.
+- Added E2E regression asserting that Customer records from pages 1 and 2 both render. The initial assertion incorrectly required each page request exactly once; the UI can issue repeated requests during loading/refresh. Replaced strict sorted-array equality with set membership while preserving the requirement that both pages are requested.
+- Export double-submit guard, XML-invalid character sanitization, and delayed object URL revoke are implemented.
+
+CI evidence for `0cdc708` (same SHA):
+- Sentanu Jaya CI run `46286725314`: PASS.
+- PHP & PostgreSQL Tests run `46286725298`: PASS.
+- Browser E2E run `46286725316`: PASS.
+- Local tests were not run in this remote-only session; results above are GitHub Actions verification.
+
+Remaining:
+1. TODO — Owner decision on whether XLSX numeric fields must be stored as numeric cells or remain inline text; do not change formatting/business calculations without approval.
+2. BLOCKED — Actual Excel/LibreOffice workbook round-trip and Owner acceptance are pending an actual business workbook/reviewer.
+3. BLOCKED — Master Data blank-after-save issue still needs exact entity, steps, or browser console error to reproduce; no speculative change.
+4. Continue targeted regression/permission/workflow backlog after external UAT dependency; keep Import/Export IN_PROGRESS, not DONE.
