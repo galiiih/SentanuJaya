@@ -561,3 +561,28 @@ Required setup path:
 3. Return to Master Data > Gudang and select the newly created branch.
 
 No automatic branch or warehouse was inserted and no production database was changed. Do not run seeders blindly on the Ubuntu server. Next: verify whether a Branch exists in the actual server database/API, then fix any reference-loading defect if the endpoint returns branches but the select remains empty; otherwise complete the missing master-data setup or decide whether a safe initial branch should be seeded.
+
+
+## Correction — Branch master tab exists in repository; server UI is missing it (2026-11-30)
+
+Status: IN_PROGRESS — source code verified; deployed Ubuntu build/version not yet verified.
+
+This entry supersedes the earlier inference in “Warehouse form has no selectable Branch” that an empty Branch table was the primary likely cause of the screenshot. The newly provided Master Data screenshot shows the **Cabang tab itself is absent**, so this is not yet a database-data problem.
+
+Repository verification on `feat/sidebar-collapse-navigation-new`:
+- `frontend/src/components/MasterDataPage.tsx` defines a complete `branches` resource in `masterApi`, including list/create/update/delete endpoints under `/api/v1/branches`.
+- The page navigation renders `Object.keys(masterApi)`; therefore the Cabang tab is expected to appear automatically alongside the other master-data tabs.
+- The same file includes the Branch form fields and branch list columns, and the Warehouse form uses the branches loaded from `GET /api/v1/branches`.
+- Branch is not missing from the current repository implementation. No new branch-master feature needs to be implemented from scratch.
+
+Root-cause direction:
+- The server UI shown by the user does not match the current repository frontend behavior. Most likely the Ubuntu server is serving an older/stale frontend build, or is running a different checkout/build than the required branch. This must be verified against the actual server SHA and served assets; it is not yet confirmed.
+- Do not create seed data or run a seeder to address the missing Cabang tab. Database setup cannot make a navigation tab appear when the tab is absent from the served UI.
+
+Next steps:
+1. On Ubuntu, verify current checkout branch and SHA, and compare with remote `feat/sidebar-collapse-navigation-new`.
+2. Pull the latest branch only after checking local changes; rebuild frontend using the project's documented production build/deploy process and restart/reload the relevant serving process if required.
+3. Verify Cabang appears in Master Data. Then check `GET /api/v1/branches` and create/select the actual operational branch if the table is empty.
+4. Only after verifying the deployed build and endpoint, decide whether a code fix is necessary.
+
+No application code or database data was changed for this investigation.
