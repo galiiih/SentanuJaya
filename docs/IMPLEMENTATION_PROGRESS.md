@@ -586,3 +586,23 @@ Next steps:
 4. Only after verifying the deployed build and endpoint, decide whether a code fix is necessary.
 
 No application code or database data was changed for this investigation.
+
+## Progress update — Safe Ubuntu update procedure for missing Branch tab (2026-12-01)
+
+Status: BLOCKED — deployment procedure documented; Ubuntu server has not been accessed or updated from this chat.
+
+Verified:
+- Branch `feat/sidebar-collapse-navigation-new` HEAD before this docs update: `90170853a9b3a5276337dd16b5e2693b3459b57f`.
+- Branch master resource and tab exist in repository.
+- PHP & PostgreSQL Tests, Browser E2E, and Sentanu Jaya CI for that commit passed.
+- No SSH/remote shell connection is available in this session, so live Ubuntu checkout/build cannot be inspected or updated directly.
+
+Documentation:
+- Added “Update Existing Ubuntu VPS” to `docs/DEPLOYMENT_GUIDE_VPS.md`: inspect branch/status, fetch and fast-forward only, install locked dependencies, build frontend, refresh Laravel caches, and verify Cabang/Gudang.
+- Explicitly prohibits destructive Git cleanup/force-pull and production seeders for this UI issue.
+- Migration is conditional; current code-only changes do not require it.
+
+Next:
+1. Run the documented safe update on Ubuntu.
+2. Verify Cabang tab and `GET /api/v1/branches`.
+3. If the tab remains absent, capture deployed SHA and browser response/console error to diagnose served build mismatch.
