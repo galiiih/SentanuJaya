@@ -582,3 +582,33 @@ Next:
 1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit.
 2. Continue targeted endpoint permission coverage only after this test passes.
 3. Keep Owner UAT/Excel interoperability, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
+
+
+## Verification update — Invoice permission negative-path coverage (2026-12-01)
+
+Status: DONE — commit `8574c5dfcf8414b6765b278a422c2b1a51d6b52d` passed all required workflows.
+- PHP & PostgreSQL Tests run `46617296833`: PASS.
+- Browser E2E run `46617297149`: PASS.
+- Sentanu Jaya CI run `46617297078`: PASS.
+- STAFF denial is now covered for invoice eligible-delivery-order lookup, invoice creation, posting a draft invoice, and cancelling a draft invoice. The test asserts denied state-changing actions preserve the draft and invoice-reserved quantity and create no payment.
+- No permission grants, controller behavior, invoice/tax rules, or payment calculations were changed.
+
+## Progress update — Customer Return permission negative-path coverage (2026-12-01)
+
+Status: IN_PROGRESS — API regression test added; GitHub Actions verification pending.
+
+Root cause / gap:
+- `CustomerReturnController` enforces `return.view` for list/detail, `return.create` for create/cancel, and `return.post` for posting.
+- The existing `CustomerReturnApiTest` only verified ADMIN draft cancellation and invalid repeat cancellation. It did not protect the STAFF view-only role boundary.
+
+Change:
+- Added a feature test confirming STAFF can list and view a return, but receives HTTP 403 for create, post, and cancel.
+- The test verifies denied post/cancel requests leave the return in DRAFT and do not create custody ledger movements.
+- No controller, permission matrix, stock/custody calculation, return eligibility, or invoice/payment behavior was changed.
+
+Verification: pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit. Do not mark DONE until all workflows pass.
+
+Next:
+1. Verify all three GitHub Actions workflows for this test commit.
+2. Continue targeted endpoint authorization coverage using the documented permission matrix.
+3. Keep Owner UAT/Excel interoperability, numeric-cell format decision, and Master Data blank-after-save reproduction in their existing BLOCKED states.
