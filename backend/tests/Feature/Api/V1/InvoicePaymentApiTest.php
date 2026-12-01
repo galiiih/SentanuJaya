@@ -455,22 +455,40 @@ class InvoicePaymentApiTest extends TestCase
 
     public function test_staff_admin_owner_invoice_payment_permissions(): void
     {
-    $s = $this->delivery();
-    $staff = $this->user('STAFF');
-    $admin = $this->user('ADMIN');
-    $owner = $this->user('OWNER');
-    
-    $this->actingAs($staff)->getJson('/api/v1/invoices')->assertStatus(403);
-    $this->actingAs($staff)->getJson('/api/v1/payments')->assertStatus(403);
-    $this->actingAs($staff)->postJson('/api/v1/payments', [])->assertStatus(403);
-    $this->actingAs($admin)->getJson('/api/v1/invoices')->assertOk();
-    $this->actingAs($owner)->getJson('/api/v1/invoices')->assertOk();
-    $this->actingAs($staff)->postJson('/api/v1/invoices', [
-        'delivery_order_ids' => [$s['do']->id],
-        'customer_id' => $s['customer']->id,
-        'invoice_date' => '2026-10-06',
-        'tax_condition' => 1,
-    ])->assertStatus(403);
+        $s = $this->delivery();
+        $staff = $this->user('STAFF');
+        $admin = $this->user('ADMIN');
+        $owner = $this->user('OWNER');
+        $this->postAcceptance($s['do'], $s['line'], 30, 10);
+
+        $this->actingAs($staff)->getJson('/api/v1/invoices')->assertStatus(403);
+        $this->actingAs($staff)->getJson('/api/v1/invoices/eligible-delivery-orders?customer_id=' . $s['customer']->id)->assertStatus(403);
+        $this->actingAs($staff)->getJson('/api/v1/payments')->assertStatus(403);
+        $this->actingAs($staff)->postJson('/api/v1/payments', [])->assertStatus(403);
+        $this->actingAs($admin)->getJson('/api/v1/invoices')->assertOk();
+        $this->actingAs($owner)->getJson('/api/v1/invoices')->assertOk();
+
+        $payload = [
+            'delivery_order_ids' => [$s['do']->id],
+            'customer_id' => $s['customer']->id,
+            'invoice_date' => '2026-10-06',
+            'tax_condition' => 1,
+        ];
+        $this->actingAs($staff)->postJson('/api/v1/invoices', $payload)->assertStatus(403);
+
+        $draft = app(InvoiceService::class)->buildDraftInvoice(
+            [$s['do']->id],
+            $s['customer']->id,
+            '2026-10-06',
+            1,
+            $admin->id
+        );
+        $this->actingAs($staff)->postJson('/api/v1/invoices/' . $draft->id . '/post')->assertStatus(403);
+        $this->actingAs($staff)->postJson('/api/v1/invoices/' . $draft->id . '/cancel')->assertStatus(403);
+
+        $this->assertSame(Invoice::STATUS_DRAFT, $draft->fresh()->status);
+        $this->assertSame(0, Payment::count());
+        $this->assertSame(30.0, (float) $s['line']->fresh()->qty_invoiced);
     }
     
         public function test_outstanding_recomputed_from_allocations_not_denormalized_amount_due(): void

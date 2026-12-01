@@ -560,3 +560,25 @@ Scope correction:
 Next:
 1. Run CI for the new Branch-tab E2E regression test.
 2. Continue with the next targeted application-code task after CI result.
+
+
+## Verification update — Branch tab regression and invoice permission coverage (2026-12-01)
+
+Branch tab regression test status: DONE.
+- Commit `b03452814ef1a7c268e03218a065fc5319603517`.
+- PHP & PostgreSQL run `46611937716`: PASS.
+- Browser E2E run `46611937748`: PASS.
+- Sentanu Jaya CI run `46611937791`: PASS.
+- The E2E asserts the Cabang tab appears and opens its list. This verifies source UI behavior; it does not inspect the live server.
+
+Next endpoint authorization test: IN_PROGRESS.
+- Expanded `InvoicePaymentApiTest::test_staff_admin_owner_invoice_payment_permissions` to cover STAFF denial for eligible-delivery-order lookup, invoice creation, posting an existing draft invoice, and cancelling an existing draft invoice.
+- Added assertions that denied post/cancel actions preserve DRAFT status, create no payment, and do not change the invoice-reserved quantity.
+- ADMIN and OWNER invoice listing remain allowed per the documented role matrix.
+- No permission grants, controller behavior, invoice/tax rules, or payment logic changed.
+- Verification is pending GitHub Actions for the new test commit. Do not mark DONE until all required workflows pass.
+
+Next:
+1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit.
+2. Continue targeted endpoint permission coverage only after this test passes.
+3. Keep Owner UAT/Excel interoperability, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
