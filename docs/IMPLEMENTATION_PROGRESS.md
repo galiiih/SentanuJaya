@@ -539,70 +539,24 @@ Next:
 3. BLOCKED — Real Excel/LibreOffice workbook round-trip and Owner UAT.
 4. BLOCKED — Master Data blank-after-save needs reproducible entity/action sequence or browser console error.
 
+## Progress update — Branch tab regression coverage and scope correction (2026-12-01)
 
-## Progress update — Warehouse form has no selectable Branch (2026-11-30)
+Status: IN_PROGRESS — regression test added; awaiting CI.
 
-Status: IN_PROGRESS — reproduced symptom from the provided screenshot; database contents on the user's Ubuntu server have not been inspected.
+Confirmed from `frontend/src/components/MasterDataPage.tsx`:
+- `branches` is a declared `masterApi` resource with the `Cabang` label and CRUD endpoints.
+- Master Data navigation renders the keys of `masterApi`, so the Branch tab should be present in the application source.
+- The Warehouse form consumes the Branch reference list.
 
-Observed:
-- In Master Data > Gudang > Tambah Gudang, the required Cabang select contains only the placeholder, so a warehouse cannot be linked to a branch.
-- This belongs to the existing Master Data Cabang/Gudang and stock-source backlog, but the exact empty Branch dropdown symptom was not previously tracked separately. It is now explicitly recorded here.
+Change:
+- Added a Browser E2E test in `frontend/e2e/master-crud.spec.ts` asserting the Cabang tab is visible, can be selected, and opens the Branch list with its add action.
+- This protects the repository UI from a future regression where Branch is accidentally omitted from master navigation.
 
-Data source and root-cause investigation:
-- The Warehouse form options are populated from `GET /api/v1/branches`, stored in the frontend `branches` state, and rendered as `b.code — b.name`.
-- Warehouse creation requires `branch_id` referencing an existing row in `branches`.
-- The normal `DatabaseSeeder` creates the default company but does not create a Branch.
-- `LocalDevelopmentSeeder` creates a local-only company/branch/warehouse sample (company `SJ-LOCAL`, branch `HQ`, warehouse `WH-001`); it is not evidence that production/UAT has a branch.
-- Therefore the screenshot is consistent with an empty `branches` table in that environment. The screenshot alone cannot rule out a failed/unauthorized `GET /api/v1/branches`; check the page's reference-data error and Network response before treating this as confirmed database state.
-
-Required setup path:
-1. Master Data > Perusahaan: ensure the company record exists.
-2. Master Data > Cabang: create a branch and associate it with that company.
-3. Return to Master Data > Gudang and select the newly created branch.
-
-No automatic branch or warehouse was inserted and no production database was changed. Do not run seeders blindly on the Ubuntu server. Next: verify whether a Branch exists in the actual server database/API, then fix any reference-loading defect if the endpoint returns branches but the select remains empty; otherwise complete the missing master-data setup or decide whether a safe initial branch should be seeded.
-
-
-## Correction — Branch master tab exists in repository; server UI is missing it (2026-11-30)
-
-Status: IN_PROGRESS — source code verified; deployed Ubuntu build/version not yet verified.
-
-This entry supersedes the earlier inference in “Warehouse form has no selectable Branch” that an empty Branch table was the primary likely cause of the screenshot. The newly provided Master Data screenshot shows the **Cabang tab itself is absent**, so this is not yet a database-data problem.
-
-Repository verification on `feat/sidebar-collapse-navigation-new`:
-- `frontend/src/components/MasterDataPage.tsx` defines a complete `branches` resource in `masterApi`, including list/create/update/delete endpoints under `/api/v1/branches`.
-- The page navigation renders `Object.keys(masterApi)`; therefore the Cabang tab is expected to appear automatically alongside the other master-data tabs.
-- The same file includes the Branch form fields and branch list columns, and the Warehouse form uses the branches loaded from `GET /api/v1/branches`.
-- Branch is not missing from the current repository implementation. No new branch-master feature needs to be implemented from scratch.
-
-Root-cause direction:
-- The server UI shown by the user does not match the current repository frontend behavior. Most likely the Ubuntu server is serving an older/stale frontend build, or is running a different checkout/build than the required branch. This must be verified against the actual server SHA and served assets; it is not yet confirmed.
-- Do not create seed data or run a seeder to address the missing Cabang tab. Database setup cannot make a navigation tab appear when the tab is absent from the served UI.
-
-Next steps:
-1. On Ubuntu, verify current checkout branch and SHA, and compare with remote `feat/sidebar-collapse-navigation-new`.
-2. Pull the latest branch only after checking local changes; rebuild frontend using the project's documented production build/deploy process and restart/reload the relevant serving process if required.
-3. Verify Cabang appears in Master Data. Then check `GET /api/v1/branches` and create/select the actual operational branch if the table is empty.
-4. Only after verifying the deployed build and endpoint, decide whether a code fix is necessary.
-
-No application code or database data was changed for this investigation.
-
-## Progress update — Safe Ubuntu update procedure for missing Branch tab (2026-12-01)
-
-Status: BLOCKED — deployment procedure documented; Ubuntu server has not been accessed or updated from this chat.
-
-Verified:
-- Branch `feat/sidebar-collapse-navigation-new` HEAD before this docs update: `90170853a9b3a5276337dd16b5e2693b3459b57f`.
-- Branch master resource and tab exist in repository.
-- PHP & PostgreSQL Tests, Browser E2E, and Sentanu Jaya CI for that commit passed.
-- No SSH/remote shell connection is available in this session, so live Ubuntu checkout/build cannot be inspected or updated directly.
-
-Documentation:
-- Added “Update Existing Ubuntu VPS” to `docs/DEPLOYMENT_GUIDE_VPS.md`: inspect branch/status, fetch and fast-forward only, install locked dependencies, build frontend, refresh Laravel caches, and verify Cabang/Gudang.
-- Explicitly prohibits destructive Git cleanup/force-pull and production seeders for this UI issue.
-- Migration is conditional; current code-only changes do not require it.
+Scope correction:
+- This project chat is for Sentanu Jaya Web App source code only. No Ubuntu/server update, pull, build, deployment, or server access is part of this task.
+- Removed the out-of-scope Ubuntu update procedure from `docs/DEPLOYMENT_GUIDE_VPS.md`.
+- Removed the earlier server-update instructions and speculative server diagnosis from this progress section. The server's live frontend cannot be verified from repository CI.
 
 Next:
-1. Run the documented safe update on Ubuntu.
-2. Verify Cabang tab and `GET /api/v1/branches`.
-3. If the tab remains absent, capture deployed SHA and browser response/console error to diagnose served build mismatch.
+1. Run CI for the new Branch-tab E2E regression test.
+2. Continue with the next targeted application-code task after CI result.

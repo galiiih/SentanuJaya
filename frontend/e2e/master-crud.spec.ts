@@ -19,6 +19,20 @@ test.describe('Sentanu Jaya ERP customer master E2E', () => {
     await expect(page.getByText('Daftar Customer')).toBeVisible();
   });
 
+  test('master data includes the Branch tab and opens its list', async ({ page }) => {
+    await login(page);
+    await page.goto('/master');
+    await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+
+    // Guard against accidentally omitting the Branch resource from master navigation.
+    const branchTab = page.getByRole('button', { name: 'Cabang', exact: true });
+    await expect(branchTab).toBeVisible();
+    await branchTab.click();
+
+    await expect(page.getByText('Daftar Cabang')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tambah Cabang/i })).toBeVisible();
+  });
+
   test('master data CSV import blocks invalid rows during preflight', async ({ page }) => {
     await login(page);
     await page.goto('/master');
