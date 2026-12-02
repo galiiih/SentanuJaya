@@ -219,9 +219,16 @@ class DeliveryOrderApiTest extends TestCase
 
         $doId = $res->json('data.id');
 
-        // Cannot submit
-        $res2 = $this->actingAs($staff)->postJson("/api/v1/delivery-orders/$doId/submit");
-        $res2->assertStatus(403);
+        // Cannot submit or cancel the draft; denied actions must preserve state.
+        $this->actingAs($staff)->postJson("/api/v1/delivery-orders/$doId/submit")
+            ->assertStatus(403);
+        $this->actingAs($staff)->postJson("/api/v1/delivery-orders/$doId/cancel")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $doId,
+            'status' => 'DRAFT',
+        ]);
     }
 
     public function test_admin_full_lifecycle_draft_submit_deliver(): void

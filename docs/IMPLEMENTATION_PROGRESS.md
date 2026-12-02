@@ -695,3 +695,22 @@ Status: IN_PROGRESS — targeted API regression test added; CI verification pend
 - Added a test that expects HTTP 403 for all three restricted actions and confirms both PO records retain their original statuses.
 - No controller, permission matrix, role grants, Customer PO lifecycle behavior, or business rules were changed.
 - Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit before marking the test DONE.
+
+
+## Verification update — Customer PO STAFF cancel/close permission test (2026-12-02)
+
+Status: DONE — commit `ae7a509c41914b14fea41e2a11bf6383898ea5da` passed all three workflows.
+- PHP & PostgreSQL Tests run `46827964092`: PASS.
+- Browser E2E run `46827964031`: PASS.
+- Sentanu Jaya CI run `46827964120`: PASS.
+- STAFF is denied cancel on DRAFT/OPEN and close on OPEN Customer PO; PO states remain unchanged.
+- No controller, permission matrix, grants, or lifecycle rules changed.
+
+## Progress update — Delivery Order STAFF draft cancellation denial (2026-12-02)
+
+Status: IN_PROGRESS — regression test extended; CI pending.
+- Existing test already verifies STAFF can create a draft Surat Jalan and cannot submit it.
+- Extended the same test to verify STAFF cannot cancel the draft (403) and that the record remains DRAFT after denied submit/cancel.
+- Controller requires `delivery.cancel_draft`; STAFF role does not receive this permission. This test locks the existing role contract without changing permissions.
+- No controller, role grants, delivery/custody behavior, or business rules changed.
+- Next: wait for PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI; do not push another commit until Browser E2E completes.
