@@ -70,7 +70,7 @@ class CustomerReturnApiTest extends TestCase
             'id' => $return->id,
             'status' => 'DRAFT',
         ]);
-        $this->assertDatabaseCount('custody_ledgers', 0);
+        $this->assertDatabaseCount('custody_ledger', 0);
     }
 
     public function test_cancel_customer_return_requires_and_persists_draft_status(): void

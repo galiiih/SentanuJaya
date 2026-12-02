@@ -612,3 +612,23 @@ Next:
 1. Verify all three GitHub Actions workflows for this test commit.
 2. Continue targeted endpoint authorization coverage using the documented permission matrix.
 3. Keep Owner UAT/Excel interoperability, numeric-cell format decision, and Master Data blank-after-save reproduction in their existing BLOCKED states.
+
+
+## Verification update — Customer Return STAFF permission test correction (2026-12-02)
+
+Status: IN_PROGRESS — correcting the failed test assertion; verification is pending.
+
+Root cause:
+- CI for commit `ed5d9052f3ab7dec9cb4d5e6ec4b243cc05d312f` failed because the new STAFF authorization test queried `custody_ledgers`, but the actual migration creates the singular table `custody_ledger`.
+- The failure occurred in the test's side-effect assertion, not in the Customer Return endpoint authorization.
+
+Correction:
+- Updated the assertion to count rows in the actual `custody_ledger` table.
+- No controller, permission matrix, role grant, or business behavior was changed.
+
+CI for the previous commit:
+- Sentanu Jaya CI run `46634470615`: FAIL (backend PHPUnit; frontend build/lint passed).
+- PHP & PostgreSQL run `46634470555`: FAIL (same missing-table assertion).
+- Browser E2E run `46634470653`: PASS.
+
+Next: wait for PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI on this correction; mark DONE only after all pass.
