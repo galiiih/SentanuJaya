@@ -35,6 +35,25 @@ class GoodsReceiptApiTest extends TestCase
         $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$receipt->id}/post")->assertStatus(403);
     }
 
+    public function test_staff_cannot_create_update_delete_or_cancel_goods_receipt(): void
+    {
+        $data = $this->makeDomain();
+        $admin = $this->makeUser('ADMIN');
+        $id = $this->createDraft($admin, $data);
+        $staff = $this->makeUser('STAFF');
+
+        $this->actingAs($staff)->postJson('/api/v1/goods-receipts', $this->draftPayload($data))->assertStatus(403);
+        $this->actingAs($staff)->patchJson("/api/v1/goods-receipts/{$id}", ['notes' => 'Tidak boleh'])->assertStatus(403);
+        $this->actingAs($staff)->deleteJson("/api/v1/goods-receipts/{$id}")->assertStatus(403);
+        $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/cancel")->assertStatus(403);
+        $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/submit")->assertStatus(403);
+        $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/post")->assertStatus(403);
+
+        $this->assertDatabaseHas('goods_receipts', ['id' => $id, 'status' => 'DRAFT']);
+        $this->assertDatabaseCount('custody_ledger', 0);
+        $this->assertDatabaseCount('custody_balances', 0);
+    }
+
     public function test_admin_can_create_submit_and_post_goods_receipt_with_optional_photo(): void
     {
         $data = $this->makeDomain();

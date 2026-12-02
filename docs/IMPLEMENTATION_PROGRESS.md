@@ -632,3 +632,25 @@ CI for the previous commit:
 - Browser E2E run `46634470653`: PASS.
 
 Next: wait for PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI on this correction; mark DONE only after all pass.
+
+
+## Verification update — Customer Return STAFF permission test (2026-12-02)
+
+Status: DONE — commit `f2be2352a5cbda849d85cc46de4a1bed45572ba0` passed all required GitHub Actions workflows.
+- Sentanu Jaya CI run `46807357072`: PASS.
+- PHP & PostgreSQL Tests run `46807354913`: PASS.
+- Browser E2E run `46807354970`: PASS.
+- Corrected the test assertion to use the actual singular `custody_ledger` table. STAFF return view access and mutation denial are verified; no application permission or business behavior changed.
+
+## Progress update — Goods Receipt STAFF mutation permission coverage (2026-12-02)
+
+Status: IN_PROGRESS — API regression test added; CI verification pending.
+- Existing coverage already verified STAFF cannot submit or post a Goods Receipt.
+- Added a focused test for STAFF denial of create, update, delete, cancel, submit, and post operations on a draft Goods Receipt.
+- The test verifies the receipt remains DRAFT and no custody ledger or balance is created after denied requests.
+- No controller, role grant, custody calculation, or workflow rule was changed.
+
+Next:
+1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit; wait for Browser E2E to finish before another push.
+2. Continue endpoint-specific permission tests only after the CI result.
+3. Keep Master Data Excel/LibreOffice UAT, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
