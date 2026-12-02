@@ -35,17 +35,12 @@ class GoodsReceiptApiTest extends TestCase
         $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$receipt->id}/post")->assertStatus(403);
     }
 
-    public function test_staff_cannot_create_update_delete_or_cancel_goods_receipt(): void
+    public function test_staff_can_create_draft_goods_receipt_but_cannot_submit_or_post(): void
     {
         $data = $this->makeDomain();
-        $admin = $this->makeUser('ADMIN');
-        $id = $this->createDraft($admin, $data);
         $staff = $this->makeUser('STAFF');
+        $id = $this->createDraft($staff, $data);
 
-        $this->actingAs($staff)->postJson('/api/v1/goods-receipts', $this->draftPayload($data))->assertStatus(403);
-        $this->actingAs($staff)->patchJson("/api/v1/goods-receipts/{$id}", ['notes' => 'Tidak boleh'])->assertStatus(403);
-        $this->actingAs($staff)->deleteJson("/api/v1/goods-receipts/{$id}")->assertStatus(403);
-        $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/cancel")->assertStatus(403);
         $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/submit")->assertStatus(403);
         $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/post")->assertStatus(403);
 

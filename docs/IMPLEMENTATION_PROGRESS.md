@@ -654,3 +654,25 @@ Next:
 1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit; wait for Browser E2E to finish before another push.
 2. Continue endpoint-specific permission tests only after the CI result.
 3. Keep Master Data Excel/LibreOffice UAT, numeric-cell format decision, and blank-after-save reproduction in their existing BLOCKED states.
+
+
+## Verification update — Goods Receipt STAFF authorization test correction (2026-12-02)
+
+Status: IN_PROGRESS — correcting a test expectation that conflicted with the existing role contract.
+
+CI for commit `a5d28cec8c297f875cad2256cec25f31bdc7f286`:
+- Sentanu Jaya CI run `46811151944`: FAIL in backend PHPUnit; frontend build and lint PASS.
+- PHP & PostgreSQL run `46811151934`: FAIL in backend PHPUnit.
+- Browser E2E run `46811151967`: PASS.
+
+Root cause:
+- The newly added test incorrectly expected STAFF to be denied Goods Receipt draft creation. The existing `User::PERMISSIONS` contract allows STAFF to create draft delivery/custody records; Goods Receipt `StoreGoodsReceiptRequest::authorize()` also permits the request, and the controller deliberately creates a DRAFT.
+- CI returned HTTP 201 for STAFF create, so this was an incorrect test assumption—not a regression in the application.
+- No permission grant should be changed based on this test.
+
+Correction:
+- Replaced the incorrect test with one that confirms STAFF can create a draft Goods Receipt, but cannot submit or post it (403).
+- The test verifies the Goods Receipt remains DRAFT and no custody ledger/balance is created after denied submit/post attempts.
+- No controller, permission matrix, role grant, or custody business rule changed.
+
+Next: verify all three workflows for the corrected test commit. Wait for Browser E2E to finish before another push.
