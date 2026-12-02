@@ -353,6 +353,35 @@ class CustomerPoApiTest extends TestCase
             ->assertJsonPath('data.status', 'CANCELLED');
     }
 
+    public function test_staff_cannot_cancel_or_close_customer_po(): void
+    {
+        $draftPo = CustomerPo::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'po_number' => 'PO-2026-STAFF-CANCEL',
+            'po_date' => '2026-10-01',
+            'status' => 'DRAFT',
+        ]);
+
+        $openPo = CustomerPo::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'po_number' => 'PO-2026-STAFF-CLOSE',
+            'po_date' => '2026-10-01',
+            'status' => 'OPEN',
+        ]);
+
+        $this->actingAs($this->staff)->postJson("/api/v1/customer-pos/{$draftPo->id}/cancel")
+            ->assertStatus(403);
+        $this->actingAs($this->staff)->postJson("/api/v1/customer-pos/{$openPo->id}/cancel")
+            ->assertStatus(403);
+        $this->actingAs($this->staff)->postJson("/api/v1/customer-pos/{$openPo->id}/close")
+            ->assertStatus(403);
+
+        $this->assertSame('DRAFT', $draftPo->fresh()->status);
+        $this->assertSame('OPEN', $openPo->fresh()->status);
+    }
+
     public function test_active_po_with_active_sj_cannot_be_cancelled(): void
     {
         $po = CustomerPo::create([

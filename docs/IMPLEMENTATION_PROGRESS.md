@@ -676,3 +676,22 @@ Correction:
 - No controller, permission matrix, role grant, or custody business rule changed.
 
 Next: verify all three workflows for the corrected test commit. Wait for Browser E2E to finish before another push.
+
+
+## Verification update — Goods Receipt STAFF lifecycle permission test (2026-12-02)
+
+Status: DONE — corrected test commit `c2d80902b00bbf552c1c8b1bc1ec8a476fc103f2` passed all three GitHub Actions workflows.
+- Sentanu Jaya CI run `46814191965`: PASS.
+- PHP & PostgreSQL Tests run `46814191973`: PASS.
+- Browser E2E run `46814192002`: PASS.
+- STAFF is verified to create a draft Goods Receipt but is denied submit/post; denied actions preserve DRAFT and create no custody ledger/balance movement.
+- The earlier failing test was an incorrect expectation: STAFF draft creation is permitted by the existing contract. No role grants, controller authorization, or custody rules were changed.
+
+## Progress update — Customer PO cancel/close STAFF negative-path coverage (2026-12-02)
+
+Status: IN_PROGRESS — targeted API regression test added; CI verification pending.
+- Existing Customer PO tests already verify STAFF can create/edit draft POs and cannot activate; ADMIN/OWNER activation is covered.
+- Identified a remaining endpoint-specific coverage gap: STAFF denial for cancelling a DRAFT/OPEN PO and closing an OPEN PO was not explicitly asserted.
+- Added a test that expects HTTP 403 for all three restricted actions and confirms both PO records retain their original statuses.
+- No controller, permission matrix, role grants, Customer PO lifecycle behavior, or business rules were changed.
+- Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit before marking the test DONE.
