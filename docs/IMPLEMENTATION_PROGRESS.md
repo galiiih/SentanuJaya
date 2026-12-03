@@ -1,7 +1,7 @@
 # Implementation Progress — Sentanu Jaya ERP
 
 Branch: `feat/sidebar-collapse-navigation-new`
-Latest progress commit: `b8f611e55e50c25d98a25d0178ddc028381f6d59`
+Latest progress commit: `f15bfe29ac9a5b4ba0fce286e1c1d96ab95002d5`
 No new branch was created.
 
 ## Recent completed work
@@ -714,3 +714,22 @@ Status: IN_PROGRESS — regression test extended; CI pending.
 - Controller requires `delivery.cancel_draft`; STAFF role does not receive this permission. This test locks the existing role contract without changing permissions.
 - No controller, role grants, delivery/custody behavior, or business rules changed.
 - Next: wait for PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI; do not push another commit until Browser E2E completes.
+
+
+## Verification update — Delivery Order STAFF draft cancellation permission test (2026-12-03)
+
+Status: DONE — commit `f15bfe29ac9a5b4ba0fce286e1c1d96ab95002d5` passed all required GitHub Actions workflows.
+- PHP & PostgreSQL Tests run `46873015746`: PASS.
+- Browser E2E run `46873015800`: PASS.
+- Sentanu Jaya CI run `46873015755`: PASS.
+- STAFF can create a draft Surat Jalan but is denied submit and cancel; the record remains DRAFT after denied actions.
+- No controller, permission grant, custody/delivery behavior, or business rule changed.
+
+## Progress update — Delivery Order STAFF deliver authorization (2026-12-03)
+
+Status: IN_PROGRESS — adding a focused negative-path regression assertion.
+- The existing STAFF test covered denial for submit and cancel, but did not explicitly cover the `deliver` endpoint after a Surat Jalan has reached `SUBMITTED` through an authorized ADMIN action.
+- Extend the test to have ADMIN submit the draft, then verify STAFF receives HTTP 403 when attempting delivery.
+- Assert the SJ remains SUBMITTED, no `OUT_TO_CUSTOMER` custody ledger entry is created, and the custody balance remains unchanged.
+- No controller, permission matrix, role grant, delivery/custody calculation, or business rule is changed.
+- Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit before proceeding to another endpoint.

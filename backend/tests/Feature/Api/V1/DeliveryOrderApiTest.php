@@ -229,6 +229,28 @@ class DeliveryOrderApiTest extends TestCase
             'id' => $doId,
             'status' => 'DRAFT',
         ]);
+
+        // ADMIN may submit the SJ; STAFF must still be denied the delivery action.
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin)->postJson("/api/v1/delivery-orders/$doId/submit")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'SUBMITTED');
+
+        $this->actingAs($staff)->postJson("/api/v1/delivery-orders/$doId/deliver")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $doId,
+            'status' => 'SUBMITTED',
+        ]);
+        $this->assertDatabaseMissing('custody_ledger', [
+            'reference_type' => 'DELIVERY_ORDER',
+            'reference_id' => $doId,
+        ]);
+        $this->assertDatabaseHas('custody_balances', [
+            'customer_item_id' => $s['item']->id,
+            'balance_quantity' => 20,
+        ]);
     }
 
     public function test_admin_full_lifecycle_draft_submit_deliver(): void
