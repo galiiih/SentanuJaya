@@ -790,3 +790,25 @@ Correction:
 Next:
 1. Re-run all CI workflows for the correction commit and inspect any test failures.
 2. Review the Work Order resource route versus frontend usage separately before changing route/API behavior.
+
+
+## Progress update — Work Order API route contract alignment (2026-12-03)
+
+Status: IN_PROGRESS — route contract narrowed and regression coverage added; CI verification pending.
+
+Root cause:
+- `Route::apiResource('work-orders', WorkOrderController::class)` exposed PUT, PATCH, and DELETE routes automatically, but `WorkOrderController` implements no `update()` or `destroy()` methods.
+- The endpoints were therefore advertised by Laravel routing without a corresponding controller action and could fail at runtime. No frontend Work Order API usage was found in the current frontend source tree.
+
+Change:
+- Restricted the Work Order resource routes to the implemented `index`, `store`, and `show` actions. The explicit post, stage-movement, and QC-inspection endpoints remain unchanged.
+- Added an API regression test asserting PUT, PATCH, and DELETE requests return HTTP 405 instead of reaching nonexistent controller methods.
+- No new edit/delete capability was invented; no role grants, production workflow, QC quantities, inventory, invoice, or revenue rules were changed.
+
+Verification:
+- Pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit.
+- The prior Work Order STAFF authorization test is independently verified by all three workflows on commit `46a718ca94eeb4ff5e7973703790303a7da18cbd`.
+
+Next:
+1. Wait for all three CI workflows and inspect failures before further changes.
+2. If successful, mark the route-contract correction DONE and continue targeted endpoint authorization coverage.

@@ -211,4 +211,15 @@ class WorkOrderApiTest extends TestCase
         $this->assertSame(0, $line->fresh()->qcInspections()->count());
     }
 
+
+    public function test_work_order_resource_does_not_expose_unimplemented_update_or_delete_routes(): void
+    {
+        $admin = $this->user('ADMIN');
+        $workOrderUrl = '/api/v1/work-orders/00000000-0000-4000-8000-000000000001';
+
+        $this->actingAs($admin)->putJson($workOrderUrl, [])->assertStatus(405);
+        $this->actingAs($admin)->patchJson($workOrderUrl, [])->assertStatus(405);
+        $this->actingAs($admin)->deleteJson($workOrderUrl)->assertStatus(405);
+    }
+
 }

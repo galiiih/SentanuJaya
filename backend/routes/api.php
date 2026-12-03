@@ -143,7 +143,7 @@ Route::prefix('v1')->group(function () {
 
                 // Work Order & Production Module
                 Route::post('work-orders/{workOrder}/post', [WorkOrderController::class, 'post']);
-                Route::apiResource('work-orders', WorkOrderController::class);
+                Route::apiResource('work-orders', WorkOrderController::class)->only(['index', 'store', 'show']);
                 Route::post('work-order-lines/{line}/stage-movements', [WorkOrderController::class, 'storeStageMovement']);
                 Route::post('work-order-lines/{line}/qc-inspections', [WorkOrderController::class, 'storeQcInspection']);
 
