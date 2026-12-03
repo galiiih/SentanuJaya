@@ -137,4 +137,82 @@ class WorkOrderApiTest extends TestCase
         $this->assertEquals(4, $line->fresh()->quantity_completed);
         $this->assertEquals(1, $line->fresh()->quantity_rejected);
     }
+
+    public function test_staff_can_view_work_orders_but_cannot_mutate_or_record_production_activity(): void
+    {
+        $admin = $this->user('ADMIN');
+        $staff = $this->user('STAFF');
+        $company = Company::create(['name' => 'PT Sentanu', 'code' => 'SJ-WO-STAFF', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-WO-STAFF']);
+        $customer = Customer::create(['company_id' => $company->id, 'code' => 'CUST-WO-STAFF', 'name' => 'Customer Work Order']);
+        $uom = \\App\\Models\\Uom::create(['code' => 'PCS-WO-STAFF', 'name' => 'Pieces']);
+        $item = CustomerItem::create([
+            'customer_id' => $customer->id,
+            'code' => 'ITEM-WO-STAFF',
+            'name' => 'Body Kit',
+            'uom_id' => $uom->id,
+            'is_active' => true,
+        ]);
+        $workOrder = WorkOrder::create([
+            'company_id' => $company->id,
+            'branch_id' => $branch->id,
+            'wo_number' => 'WO-STAFF-001',
+            'customer_id' => $customer->id,
+            'order_date' => '2026-12-03',
+            'status' => 'DRAFT',
+            'created_by' => $admin->id,
+        ]);
+        $line = $workOrder->lines()->create([
+            'customer_item_id' => $item->id,
+            'quantity' => 5,
+        ]);
+        $productionStatus = ProductionStatus::create([
+            'code' => 'RAW-WO-STAFF',
+            'name' => 'Raw',
+            'sequence' => 1,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff)->getJson('/api/v1/work-orders')->assertOk();
+        $this->actingAs($staff)->getJson('/api/v1/work-orders/' . $workOrder->id)->assertOk();
+
+        $this->actingAs($staff)->postJson('/api/v1/work-orders', [
+            'company_id' => $company->id,
+            'branch_id' => $branch->id,
+            'wo_number' => 'WO-STAFF-002',
+            'customer_id' => $customer->id,
+            'order_date' => '2026-12-03',
+            'lines' => [[
+                'customer_item_id' => $item->id,
+                'quantity' => 2,
+            ]],
+        ])->assertForbidden();
+
+        $this->actingAs($staff)->postJson('/api/v1/work-orders/' . $workOrder->id . '/post')
+            ->assertForbidden();
+        $this->actingAs($staff)->patchJson('/api/v1/work-orders/' . $workOrder->id, [
+            'notes' => 'Unauthorized update',
+        ])->assertForbidden();
+        $this->actingAs($staff)->deleteJson('/api/v1/work-orders/' . $workOrder->id)
+            ->assertForbidden();
+        $this->actingAs($staff)->postJson('/api/v1/work-order-lines/' . $line->id . '/stage-movements', [
+            'to_status_id' => $productionStatus->id,
+            'quantity' => 1,
+        ])->assertForbidden();
+        $this->actingAs($staff)->postJson('/api/v1/work-order-lines/' . $line->id . '/qc-inspections', [
+            'quantity_inspected' => 1,
+            'quantity_passed' => 1,
+            'quantity_rejected' => 0,
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('work_orders', [
+            'id' => $workOrder->id,
+            'status' => 'DRAFT',
+            'notes' => null,
+        ]);
+        $this->assertDatabaseCount('work_orders', 1);
+        $this->assertSame(0, $line->fresh()->stageMovements()->count());
+        $this->assertSame(0, $line->fresh()->qcInspections()->count());
+    }
+
 }

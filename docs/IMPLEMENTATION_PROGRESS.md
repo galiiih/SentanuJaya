@@ -751,3 +751,22 @@ Status: IN_PROGRESS — focused API regression assertion added; CI verification 
 - Extended the test to assert STAFF receives HTTP 403 for cancel as well; the Acceptance remains DRAFT and its OK/rejected line quantities remain unchanged.
 - The controller already requires `acceptance.create` for cancellation, which STAFF does not have. No controller, role matrix, permission grant, acceptance lifecycle, QC quantity, or invoicing rule changed.
 - Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit before continuing.
+
+
+## Progress update — Work Order STAFF mutation authorization coverage (2026-12-03)
+
+Status: IN_PROGRESS — targeted API regression test added; CI verification pending.
+
+Root cause / coverage gap:
+- Work Order endpoints use `master.view` for list/detail and `master.manage` for create, update/delete (through apiResource), posting, production stage movement, and internal QC inspection.
+- The existing WorkOrderApiTest covered ADMIN work-order posting/availability and QC quantity recording, but did not explicitly lock down the STAFF view-only boundary.
+
+Change:
+- Added a focused STAFF regression test: list/detail remain readable; create, post, update, delete, production stage movement, and internal QC inspection must return HTTP 403.
+- The test verifies the Work Order remains DRAFT, no extra Work Order is created, and no stage movement or QC inspection is recorded after denied requests.
+- No controller, permission grant, role matrix, production workflow, QC quantity, inventory, or customer revenue rule was changed.
+
+Next:
+1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit; wait for Browser E2E completion before another push.
+2. If all workflows pass, mark this coverage DONE and continue targeted permission regression coverage.
+3. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and blank-after-save reproduction BLOCKED pending the required external evidence/UAT.
