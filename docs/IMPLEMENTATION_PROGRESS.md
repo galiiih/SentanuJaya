@@ -794,7 +794,7 @@ Next:
 
 ## Progress update — Work Order API route contract alignment (2026-12-03)
 
-Status: IN_PROGRESS — route contract narrowed and regression coverage added; CI verification pending.
+Status: DONE — route contract narrowed and regression coverage passed all three required GitHub Actions workflows.
 
 Root cause:
 - `Route::apiResource('work-orders', WorkOrderController::class)` exposed PUT, PATCH, and DELETE routes automatically, but `WorkOrderController` implements no `update()` or `destroy()` methods.
@@ -806,9 +806,14 @@ Change:
 - No new edit/delete capability was invented; no role grants, production workflow, QC quantities, inventory, invoice, or revenue rules were changed.
 
 Verification:
-- Pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit.
-- The prior Work Order STAFF authorization test is independently verified by all three workflows on commit `46a718ca94eeb4ff5e7973703790303a7da18cbd`.
+- Sentanu Jaya CI run `47068909980`: PASS.
+- PHP & PostgreSQL Tests run `47068909906`: PASS.
+- Browser E2E run `47068909973`: PASS.
+- The route contract now exposes only implemented resource actions (`index`, `store`, `show`); PUT/PATCH/DELETE return HTTP 405. Explicit post, stage-movement, and QC-inspection routes remain available.
+- The prior Work Order STAFF authorization coverage is independently verified on commit `46a718ca94eeb4ff5e7973703790303a7da18cbd`.
 
 Next:
-1. Wait for all three CI workflows and inspect failures before further changes.
-2. If successful, mark the route-contract correction DONE and continue targeted endpoint authorization coverage.
+1. TODO — Continue the next targeted API authorization or lifecycle regression gap, without changing the approved role matrix.
+2. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+3. BLOCKED — Numeric-cell format decision requires Owner.
+4. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
