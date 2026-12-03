@@ -502,10 +502,17 @@ class AcceptanceApiTest extends TestCase
             ->assertForbidden();
         $this->actingAs($staff)->postJson('/api/v1/acceptances/' . $acceptanceId . '/post')
             ->assertForbidden();
+        $this->actingAs($staff)->postJson('/api/v1/acceptances/' . $acceptanceId . '/cancel')
+            ->assertForbidden();
 
         $this->assertDatabaseHas('acceptances', [
             'id' => $acceptanceId,
             'status' => 'DRAFT',
+        ]);
+        $this->assertDatabaseHas('acceptance_lines', [
+            'acceptance_id' => $acceptanceId,
+            'quantity_ok' => 8,
+            'quantity_rejected' => 2,
         ]);
     }
 

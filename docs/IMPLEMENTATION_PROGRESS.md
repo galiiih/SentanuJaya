@@ -733,3 +733,21 @@ Status: IN_PROGRESS — adding a focused negative-path regression assertion.
 - Assert the SJ remains SUBMITTED, no `OUT_TO_CUSTOMER` custody ledger entry is created, and the custody balance remains unchanged.
 - No controller, permission matrix, role grant, delivery/custody calculation, or business rule is changed.
 - Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit before proceeding to another endpoint.
+
+
+## Verification update — Delivery Order STAFF deliver authorization (2026-12-03)
+
+Status: DONE — commit `40e4143de6fda0572b74be00bbcdf134760f6ec0` passed all three required workflows.
+- PHP & PostgreSQL Tests run `47033627395`: PASS.
+- Browser E2E run `47033627400`: PASS.
+- Sentanu Jaya CI run `47033627426`: PASS.
+- STAFF is denied the deliver action after ADMIN submits the draft SJ; status remains SUBMITTED and custody ledger/balance remain unchanged.
+- No controller, permission grants, delivery/custody behavior, or business rule changed.
+
+## Progress update — Customer Acceptance STAFF draft cancellation denial (2026-12-03)
+
+Status: IN_PROGRESS — focused API regression assertion added; CI verification pending.
+- The existing STAFF acceptance test covered list/detail access and denied submit/post, but did not explicitly verify denial of draft cancellation.
+- Extended the test to assert STAFF receives HTTP 403 for cancel as well; the Acceptance remains DRAFT and its OK/rejected line quantities remain unchanged.
+- The controller already requires `acceptance.create` for cancellation, which STAFF does not have. No controller, role matrix, permission grant, acceptance lifecycle, QC quantity, or invoicing rule changed.
+- Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit before continuing.
