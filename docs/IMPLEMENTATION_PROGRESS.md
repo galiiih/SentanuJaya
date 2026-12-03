@@ -770,3 +770,23 @@ Next:
 1. Verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this test commit; wait for Browser E2E completion before another push.
 2. If all workflows pass, mark this coverage DONE and continue targeted permission regression coverage.
 3. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and blank-after-save reproduction BLOCKED pending the required external evidence/UAT.
+
+
+## Progress correction — Work Order STAFF authorization test (2026-12-03)
+
+Status: IN_PROGRESS — test source corrected; CI verification pending.
+
+CI findings on commit `8b281bcfa78f5f0dd451540161062fe8da58a043`:
+- Browser E2E: PASS.
+- PHP & PostgreSQL Tests: FAIL — PHP parse error at WorkOrderApiTest.php line 148 because the generated test used a double-escaped namespace separator.
+- Sentanu Jaya CI: FAIL at PHPUnit for the same parse error; frontend build/lint passed.
+
+Correction:
+- Use the existing `App\\Models\\Uom` import and `Uom::create()` in the test.
+- Removed update/delete assertions from this test because WorkOrderController does not implement `update()` or `destroy()`; those assertions were not meaningful authorization coverage for implemented operations. The route resource declaration is retained unchanged pending a separate API-contract/UI compatibility review.
+- Keep the test focused on implemented endpoints: list/detail, create, post, stage movement, and QC inspection.
+- No production code, permissions, role grants, or business rules changed.
+
+Next:
+1. Re-run all CI workflows for the correction commit and inspect any test failures.
+2. Review the Work Order resource route versus frontend usage separately before changing route/API behavior.

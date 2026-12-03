@@ -10,6 +10,7 @@ use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptLine;
 use App\Models\ProductionStatus;
 use App\Models\User;
+use App\Models\Uom;
 use App\Models\Worker;
 use App\Models\WorkOrder;
 use App\Services\WorkOrderService;
@@ -145,7 +146,7 @@ class WorkOrderApiTest extends TestCase
         $company = Company::create(['name' => 'PT Sentanu', 'code' => 'SJ-WO-STAFF', 'tax_id' => '123']);
         $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-WO-STAFF']);
         $customer = Customer::create(['company_id' => $company->id, 'code' => 'CUST-WO-STAFF', 'name' => 'Customer Work Order']);
-        $uom = \\App\\Models\\Uom::create(['code' => 'PCS-WO-STAFF', 'name' => 'Pieces']);
+        $uom = Uom::create(['code' => 'PCS-WO-STAFF', 'name' => 'Pieces']);
         $item = CustomerItem::create([
             'customer_id' => $customer->id,
             'code' => 'ITEM-WO-STAFF',
@@ -189,11 +190,6 @@ class WorkOrderApiTest extends TestCase
         ])->assertForbidden();
 
         $this->actingAs($staff)->postJson('/api/v1/work-orders/' . $workOrder->id . '/post')
-            ->assertForbidden();
-        $this->actingAs($staff)->patchJson('/api/v1/work-orders/' . $workOrder->id, [
-            'notes' => 'Unauthorized update',
-        ])->assertForbidden();
-        $this->actingAs($staff)->deleteJson('/api/v1/work-orders/' . $workOrder->id)
             ->assertForbidden();
         $this->actingAs($staff)->postJson('/api/v1/work-order-lines/' . $line->id . '/stage-movements', [
             'to_status_id' => $productionStatus->id,
