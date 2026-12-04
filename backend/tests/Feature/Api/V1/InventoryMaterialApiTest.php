@@ -170,4 +170,109 @@ class InventoryMaterialApiTest extends TestCase
             'quantity_on_hand' => 5,
         ]);
     }
+
+    public function test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel(): void
+    {
+        $admin = $this->user('ADMIN');
+        $staff = $this->user('STAFF');
+        $company = Company::create(['name' => 'PT Sentanu Inventory Access', 'code' => 'SJ-INV-ACCESS', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-INV-ACCESS']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-INV-ACCESS', 'name' => 'Main Warehouse']);
+        $supplier = Supplier::create(['company_id' => $company->id, 'code' => 'SUP-INV-ACCESS', 'name' => 'Supplier']);
+        $uom = Uom::create(['code' => 'PCS-INV-ACCESS', 'name' => 'Pieces']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-INV-ACCESS',
+            'name' => 'Primer',
+            'category' => 'PAINT',
+            'unit' => 'PCS',
+            'minimum_stock' => 1,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+
+        Stock::create([
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 15,
+            'average_unit_cost' => 20000,
+            'total_value' => 300000,
+        ]);
+
+        $receiptResponse = $this->actingAs($admin)->postJson('/api/v1/material-receipts', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-STAFF-ACCESS-001',
+            'supplier_id' => $supplier->id,
+            'receipt_date' => '2026-12-04',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 5,
+                'uom_id' => $uom->id,
+                'unit_cost' => 20000,
+            ]],
+        ])->assertStatus(201);
+        $receiptId = $receiptResponse->json('data.id');
+
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-STAFF-ACCESS-001',
+            'usage_date' => '2026-12-04',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 2,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+        $usageId = $usageResponse->json('data.id');
+
+        $this->actingAs($staff)->getJson('/api/v1/material-receipts')->assertOk();
+        $this->actingAs($staff)->getJson("/api/v1/material-receipts/{$receiptId}")->assertOk();
+        $this->actingAs($staff)->getJson('/api/v1/material-usages')->assertOk();
+        $this->actingAs($staff)->getJson("/api/v1/material-usages/{$usageId}")->assertOk();
+
+        $this->actingAs($staff)->postJson('/api/v1/material-receipts', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-STAFF-DENIED-001',
+            'supplier_id' => $supplier->id,
+            'receipt_date' => '2026-12-04',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 1,
+                'uom_id' => $uom->id,
+                'unit_cost' => 20000,
+            ]],
+        ])->assertForbidden();
+        $this->actingAs($staff)->postJson('/api/v1/material-receipts/'.$receiptId.'/post')->assertForbidden();
+        $this->actingAs($staff)->postJson('/api/v1/material-receipts/'.$receiptId.'/cancel')->assertForbidden();
+
+        $this->actingAs($staff)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-STAFF-DENIED-001',
+            'usage_date' => '2026-12-04',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 1,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertForbidden();
+        $this->actingAs($staff)->postJson("/api/v1/material-usages/{$usageId}/post")->assertForbidden();
+        $this->actingAs($staff)->postJson("/api/v1/material-usages/{$usageId}/cancel")->assertForbidden();
+
+        $this->assertDatabaseHas('material_receipts', ['id' => $receiptId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 15,
+        ]);
+        $this->assertSame(0, \App\Models\StockMovement::query()->count());
+        $this->assertSame(1, \App\Models\MaterialReceipt::query()->count());
+        $this->assertSame(1, \App\Models\MaterialUsage::query()->count());
+    }
+
 }

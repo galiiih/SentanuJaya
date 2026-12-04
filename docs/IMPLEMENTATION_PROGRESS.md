@@ -832,3 +832,25 @@ Next:
 2. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
 3. BLOCKED — Numeric-cell format decision requires Owner.
 4. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+
+## Progress update — Material Receipt and Material Usage STAFF permission regression (2026-12-04)
+
+Status: IN_PROGRESS — focused API regression test added; GitHub Actions verification pending.
+
+Root cause / coverage gap:
+- Both controllers use `master.view` for list/detail and `master.manage` for create, post, and cancel.
+- The STAFF role has `master.view` but not `master.manage`. Existing inventory material tests covered stock posting behavior but did not explicitly lock down the STAFF read-only boundary for both document types.
+
+Change:
+- Added one feature test that creates DRAFT Material Receipt and Material Usage records as ADMIN.
+- Confirms STAFF can list and view both document types, but receives HTTP 403 for create, post, and cancel.
+- Confirms both documents remain DRAFT, the seeded stock quantity remains unchanged, no stock movement is created, and denied create requests do not add documents.
+- No controller, permission matrix, role grant, inventory calculation, stock posting/cancellation behavior, or business rule changed.
+
+Verification: pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit. Do not mark DONE until all three workflows pass.
+
+Next:
+1. Verify all three GitHub Actions workflows for this targeted regression test.
+2. If they pass, record workflow IDs and mark this coverage DONE.
+3. Continue the next targeted API lifecycle/authorization gap; keep Master Data Excel/LibreOffice UAT, numeric-cell format decision, and blank-after-save reproduction BLOCKED pending required external evidence.
