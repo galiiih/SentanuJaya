@@ -233,6 +233,11 @@ class InventoryMaterialApiTest extends TestCase
         $this->actingAs($staff)->getJson('/api/v1/material-usages')->assertOk();
         $this->actingAs($staff)->getJson("/api/v1/material-usages/{$usageId}")->assertOk();
 
+        // STAFF has read-only access to stock balances, movements, and low-stock alerts.
+        $this->actingAs($staff)->getJson('/api/v1/stocks')->assertOk();
+        $this->actingAs($staff)->getJson('/api/v1/stock-movements')->assertOk();
+        $this->actingAs($staff)->getJson('/api/v1/stocks/low-stock')->assertOk();
+
         $this->actingAs($staff)->postJson('/api/v1/material-receipts', [
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
@@ -262,6 +267,15 @@ class InventoryMaterialApiTest extends TestCase
         ])->assertForbidden();
         $this->actingAs($staff)->postJson("/api/v1/material-usages/{$usageId}/post")->assertForbidden();
         $this->actingAs($staff)->postJson("/api/v1/material-usages/{$usageId}/cancel")->assertForbidden();
+
+        // Stock adjustment requires master.manage and must not create a movement for STAFF.
+        $this->actingAs($staff)->postJson('/api/v1/stocks/adjust', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'type' => 'IN',
+            'quantity' => 1,
+            'reason' => 'Permission regression test',
+        ])->assertForbidden();
 
         $this->assertDatabaseHas('material_receipts', ['id' => $receiptId, 'status' => 'DRAFT']);
         $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
