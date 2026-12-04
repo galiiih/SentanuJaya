@@ -15,6 +15,7 @@ class PriceListLineController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $perPage = (int) $request->input('per_page', 20);
         $query = PriceListLine::query()->with(['priceList', 'customerItem']);
 
@@ -59,6 +60,7 @@ class PriceListLineController extends BaseApiController
      */
     public function show(string $id): JsonResponse
     {
+        abort_unless(request()->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $item = PriceListLine::with(['priceList', 'customerItem'])->find($id);
 
         if (!$item) {
