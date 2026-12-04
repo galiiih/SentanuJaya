@@ -41,6 +41,14 @@ class MasterDataApiTest extends TestCase
             'role' => 'STAFF',
         ]);
 
+        $guest = \App\Models\User::create([
+            'username' => 'guest_master_view',
+            'email' => 'guest_master_view@sentanu.local',
+            'password' => bcrypt('password'),
+            'full_name' => 'Guest Without Master Permissions',
+            'role' => 'GUEST',
+        ]);
+
         // First create a company and branch so foreign keys for related entities exist
         $company = \App\Models\Company::create([
             'code' => 'TEST-CORP',
@@ -106,6 +114,7 @@ class MasterDataApiTest extends TestCase
 
             // 1. GET index success (200)
             $this->actingAs($staff)->getJson($ep)->assertStatus(200);
+            $this->actingAs($guest)->getJson($ep)->assertStatus(403);
 
             // 2. POST rejected with 403, DB count unchanged
             $countBefore = \Illuminate\Support\Facades\DB::table($tableName)->count();
@@ -119,6 +128,7 @@ class MasterDataApiTest extends TestCase
             // 1.1 GET show success (200) and verify id/fields
             $showRes = $this->actingAs($staff)->getJson("{$ep}/{$seededId}");
             $showRes->assertStatus(200);
+            $this->actingAs($guest)->getJson("{$ep}/{$seededId}")->assertStatus(403);
             $returnedId = $showRes->json('data.id') ?? $showRes->json('id');
             $this->assertEquals($seededId, $returnedId);
             if (isset($currentPayload['name'])) {
