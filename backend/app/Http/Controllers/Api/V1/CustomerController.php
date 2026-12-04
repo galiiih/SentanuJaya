@@ -15,6 +15,7 @@ class CustomerController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $perPage = (int) $request->input('per_page', 20);
         $query = Customer::query()->with(['contacts', 'items', 'priceLists'])->orderByDesc('created_at');
 
@@ -64,6 +65,7 @@ class CustomerController extends BaseApiController
      */
     public function show(string $id): JsonResponse
     {
+        abort_unless(request()->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $item = Customer::with(['contacts', 'items', 'priceLists'])->find($id);
 
         if (!$item) {
