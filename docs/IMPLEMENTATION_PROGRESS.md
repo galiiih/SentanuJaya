@@ -854,3 +854,32 @@ Next:
 1. Verify all three GitHub Actions workflows for this targeted regression test.
 2. If they pass, record workflow IDs and mark this coverage DONE.
 3. Continue the next targeted API lifecycle/authorization gap; keep Master Data Excel/LibreOffice UAT, numeric-cell format decision, and blank-after-save reproduction BLOCKED pending required external evidence.
+
+
+## Progress update — Master Data read permission enforcement (2026-12-04)
+
+Status: IN_PROGRESS — implementation and focused regression coverage committed; CI verification pending.
+
+Root cause:
+- The 17 Master Data API controllers protected create/update/delete with `master.manage`, but list/detail endpoints relied only on the authenticated API route.
+- This allowed any authenticated role without `master.view` to read Master Data through direct API requests, even though the approved permission matrix defines STAFF/ADMIN/OWNER/DEV access and unknown roles have no permissions.
+- Existing regression coverage proved STAFF read access and mutation denial, but did not test an authenticated role without `master.view`.
+
+Changes:
+- Added `master.view` checks to index and show actions for all 17 Master Data resources: UOM, Company, Branch, Color, Treatment, Expense Category, Payment Method, Transport Template, Production Status, Worker, Supplier, Material, Customer, Customer Contact, Customer Item, Price List, and Price List Line.
+- Extended `MasterDataApiTest` with a GUEST role fixture and assertions that GUEST receives HTTP 403 for list and detail endpoints across all 17 resources.
+- Existing STAFF list/detail access assertions remain in place, as do the existing STAFF mutation-denial and database-integrity assertions.
+- No role grants, business rules, master-data validation, or mutation behavior changed.
+
+Commits:
+- Controller guards: commits from `8e393721` through `b4f90f11`.
+- Regression test: `5c05e0b07f7f1d3a463dc87850ed8157150ae078`.
+
+Verification:
+- Pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for the final regression-test commit. Do not mark DONE until required workflows pass.
+- Prior Stock API STAFF read/adjustment permission coverage passed all three workflows on commit `74381e3cb31ca2ebe2f1abbccac01f71e0d6ac1d` (PHP & PostgreSQL run 893, Browser E2E run 918, Sentanu Jaya CI run 254).
+
+Next:
+1. Verify all three GitHub Actions workflows for the Master Data read permission regression.
+2. If they pass, mark this coverage DONE and continue to the next targeted authorization gap.
+3. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and Master Data blank-after-save reproduction BLOCKED pending required external evidence.
