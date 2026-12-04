@@ -15,6 +15,7 @@ class CompanyController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $perPage = (int) $request->input('per_page', 20);
         $query = Company::query()->with(['branches'])->orderByDesc('created_at');
 
@@ -62,6 +63,7 @@ class CompanyController extends BaseApiController
      */
     public function show(string $id): JsonResponse
     {
+        abort_unless(request()->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $item = Company::with(['branches'])->find($id);
 
         if (!$item) {
