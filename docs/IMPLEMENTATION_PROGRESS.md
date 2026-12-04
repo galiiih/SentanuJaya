@@ -744,14 +744,14 @@ Status: DONE — commit `40e4143de6fda0572b74be00bbcdf134760f6ec0` passed all th
 - STAFF is denied the deliver action after ADMIN submits the draft SJ; status remains SUBMITTED and custody ledger/balance remain unchanged.
 - No controller, permission grants, delivery/custody behavior, or business rule changed.
 
-## Progress update — Customer Acceptance STAFF draft cancellation denial (2026-12-03)
+## Verification update — Customer Acceptance STAFF draft cancellation denial (2026-12-03)
 
-Status: IN_PROGRESS — focused API regression assertion added; CI verification pending.
-- The existing STAFF acceptance test covered list/detail access and denied submit/post, but did not explicitly verify denial of draft cancellation.
-- Extended the test to assert STAFF receives HTTP 403 for cancel as well; the Acceptance remains DRAFT and its OK/rejected line quantities remain unchanged.
-- The controller already requires `acceptance.create` for cancellation, which STAFF does not have. No controller, role matrix, permission grant, acceptance lifecycle, QC quantity, or invoicing rule changed.
-- Next: verify PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for this commit before continuing.
-
+Status: DONE — commit `7e4a52f4d1fb5ae8c21354eca342b3770b8e1ce4` passed all three required workflows.
+- Sentanu Jaya CI run `47039270690`: PASS.
+- PHP & PostgreSQL Tests run `47039270709`: PASS.
+- Browser E2E run `47039270749`: PASS.
+- STAFF receives HTTP 403 when cancelling a draft Acceptance; its DRAFT state and accepted/rejected quantities remain unchanged.
+- No controller, role matrix, permission grant, acceptance lifecycle, QC quantity, or invoicing rule changed.
 
 ## Progress update — Work Order STAFF mutation authorization coverage (2026-12-03)
 
@@ -818,24 +818,17 @@ Next:
 3. BLOCKED — Numeric-cell format decision requires Owner.
 4. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
 
-## Progress update — Goods Receipt STAFF draft edit/cancel regression coverage (2026-12-04)
+## Verification update — Goods Receipt STAFF draft edit/cancel regression coverage (2026-12-04)
 
-Status: IN_PROGRESS — targeted API regression test added; CI verification pending.
-
-Coverage gap:
-- Phase 3 explicitly permits authenticated STAFF to edit and cancel a DRAFT Goods Receipt; only submit/post are restricted to ADMIN and OWNER.
-- Existing tests verified ADMIN draft edit/cancel and STAFF submit/post denial, but did not directly lock down the STAFF draft edit/cancel allowance.
-
-Change:
-- Added a focused feature test proving STAFF can update draft notes and a receipt-line condition, then cancel that draft.
-- The test verifies the receipt becomes CANCELLED, the updated line condition is persisted, and no custody ledger or balance movement is created.
-- No controller, request authorization, permission matrix, role grants, custody lifecycle, or business rules were changed.
-
-Verification:
-- Pending PHP & PostgreSQL Tests, Browser E2E, and Sentanu Jaya CI for the test/documentation commit.
-- Previous documentation commit 94a1cf89c5261635d17b43464f3e93f4c977dae9 has all three workflows PASS, including Browser E2E run 47091441943.
+Status: DONE — commit `0f4e535bbccce9961e52a19ed615bae0f59517b0` passed all three required workflows.
+- PHP & PostgreSQL Tests run `47261596207`: PASS.
+- Sentanu Jaya CI run `47261596245`: PASS.
+- Browser E2E run `47261596202`: PASS.
+- STAFF can update draft notes and a receipt-line condition, then cancel the draft; the record becomes `CANCELLED`, the update persists, and no custody ledger/balance movement is created.
+- No controller, request authorization, permission matrix, role grants, custody lifecycle, or business rules changed.
 
 Next:
-1. Wait for all workflows on this regression-test commit; do not push another commit until Browser E2E completes.
-2. If all workflows pass, mark this coverage DONE and continue with the next targeted lifecycle/authorization gap.
-3. Keep Master Data Excel/LibreOffice interoperability, numeric-cell format decision, and blank-after-save reproduction BLOCKED pending Owner UAT or reproducible evidence.
+1. TODO — Continue the next targeted API authorization/lifecycle regression gap without changing the approved role matrix.
+2. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+3. BLOCKED — Numeric-cell format decision requires Owner.
+4. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
