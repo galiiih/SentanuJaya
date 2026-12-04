@@ -49,6 +49,30 @@ class GoodsReceiptApiTest extends TestCase
         $this->assertDatabaseCount('custody_balances', 0);
     }
 
+    public function test_staff_can_update_and_cancel_draft_goods_receipt_without_custody_movements(): void
+    {
+        $data = $this->makeDomain();
+        $staff = $this->makeUser('STAFF');
+        $id = $this->createDraft($staff, $data);
+        $lineId = GoodsReceipt::findOrFail($id)->lines()->value('id');
+
+        $this->actingAs($staff)->patchJson("/api/v1/goods-receipts/{$id}", [
+            'notes' => 'Draft diperbarui oleh STAFF.',
+            'lines' => [['id' => $lineId, 'condition' => 'CRACK']],
+        ])->assertOk()
+            ->assertJsonPath('data.notes', 'Draft diperbarui oleh STAFF.')
+            ->assertJsonPath('data.lines.0.condition', 'CRACK');
+
+        $this->actingAs($staff)->postJson("/api/v1/goods-receipts/{$id}/cancel")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'CANCELLED');
+
+        $this->assertDatabaseHas('goods_receipts', ['id' => $id, 'status' => 'CANCELLED']);
+        $this->assertDatabaseHas('goods_receipt_lines', ['id' => $lineId, 'condition' => 'CRACK']);
+        $this->assertDatabaseCount('custody_ledger', 0);
+        $this->assertDatabaseCount('custody_balances', 0);
+    }
+
     public function test_admin_can_create_submit_and_post_goods_receipt_with_optional_photo(): void
     {
         $data = $this->makeDomain();
