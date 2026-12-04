@@ -15,6 +15,7 @@ class MaterialController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $perPage = (int) $request->input('per_page', 20);
         $query = Material::query()->with(['company', 'purchaseUom', 'stockUom'])->orderByDesc('created_at');
 
@@ -67,6 +68,7 @@ class MaterialController extends BaseApiController
      */
     public function show(string $id): JsonResponse
     {
+        abort_unless(request()->user()?->hasPermission('master.view'), 403, 'Forbidden');
         $item = Material::with(['company', 'purchaseUom', 'stockUom'])->find($id);
 
         if (!$item) {
