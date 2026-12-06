@@ -176,4 +176,41 @@ class UserManagementSecurityTest extends TestCase
         $this->assertFalse($user->hasPermission('master.view'));
         $this->assertFalse($user->hasPermission('invoice.create'));
     }
+
+    public function test_staff_cannot_view_or_manage_users_and_owner_cannot_deactivate_self(): void
+    {
+        $staff = User::factory()->create(['role' => 'STAFF']);
+        $target = User::factory()->create(['role' => 'STAFF']);
+        $owner = User::factory()->create(['role' => 'OWNER', 'is_active' => true]);
+
+        $this->actingAs($staff)->getJson('/api/v1/users')->assertForbidden();
+
+        $this->actingAs($staff)->postJson('/api/v1/users', [
+            'name' => 'Unauthorized User',
+            'email' => 'unauthorized@sentanu.local',
+            'password' => 'secret123',
+            'role' => 'STAFF',
+        ])->assertForbidden();
+
+        $this->actingAs($staff)->putJson('/api/v1/users/' . $target->id, [
+            'name' => 'Unauthorized Change',
+        ])->assertForbidden();
+
+        $this->actingAs($staff)->deleteJson('/api/v1/users/' . $target->id)->assertForbidden();
+
+        $this->actingAs($owner)->deleteJson('/api/v1/users/' . $owner->id)->assertStatus(422);
+
+        $this->assertDatabaseMissing('users', ['email' => 'unauthorized@sentanu.local']);
+        $this->assertDatabaseHas('users', [
+            'id' => $target->id,
+            'full_name' => $target->full_name,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $owner->id,
+            'role' => 'OWNER',
+            'is_active' => true,
+        ]);
+    }
+
 }
