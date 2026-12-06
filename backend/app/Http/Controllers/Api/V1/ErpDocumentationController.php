@@ -106,7 +106,7 @@ class ErpDocumentationController extends BaseApiController
     public function show(Request $request, string $slug): JsonResponse
     {
         $article = ErpDocumentation::query()
-            ->with(['category:id,name,slug', 'versions', 'feedback'])
+            ->with('category:id,name,slug')
             ->where('slug', $slug)
             ->where('publication_status', 'published')
             ->whereNotNull('published_at')
