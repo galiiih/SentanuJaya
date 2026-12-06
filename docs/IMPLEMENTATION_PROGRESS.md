@@ -888,3 +888,44 @@ Next:
 3. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
 4. BLOCKED — Numeric-cell format decision requires Owner.
 5. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+## Verification update — User Management STAFF denial and owner self-deactivation (2026-12-06)
+
+Status: DONE — regression test commit `e17d4e812d214fa6dbabfc244b8ad932b8ad67c5` passed all three required GitHub Actions workflows.
+
+Change:
+- Added focused API regression coverage proving STAFF cannot list, create, update, or deactivate users (HTTP 403).
+- Verified denied actions do not create or modify target accounts.
+- Verified an OWNER cannot deactivate their own account while they are the last active OWNER (HTTP 422).
+- Existing ADMIN/OWNER separation and account deactivation semantics remain unchanged; no production controller or role grant was changed.
+
+Verification:
+- Sentanu Jaya CI run `47599443897` (#275): PASS — frontend TypeScript/production build, lint, backend PHPUnit.
+- PHP & PostgreSQL Tests run `47599443796` (#914): PASS.
+- Browser E2E run `47599443761` (#939): PASS.
+- No failed steps reported in the completed runs.
+
+## Progress update — ERP Documentation Center authorization review (2026-12-06)
+
+Status: IN_PROGRESS — controller and route-level review completed; targeted regression tests and response-shape verification remain TODO.
+
+Reviewed:
+- `backend/routes/api.php`: documentation endpoints are inside authenticated and `EnsurePasswordChanged` middleware groups.
+- `ErpDocumentationController.php`: category counts and article listing are filtered by publication status, non-null published timestamp, and minimum role; article detail and feedback compare the caller's role rank to the article's minimum role.
+- Draft creation/update requires `documentation.manage`; publishing requires `documentation.publish`. DEV/DEV ADMIN bypass these permission checks. The current User permission matrix intentionally gives ADMIN `documentation.publish` while OWNER has `documentation.manage` but not `documentation.publish`; this distinction is preserved.
+- Unknown roles resolve to rank 0 and receive no published article visibility. No confirmed authorization bypass was found in the reviewed paths.
+
+Potential data-exposure concern to verify before changing behavior:
+- The public-to-authorized-readers `show` response eager-loads every feedback record, including each feedback comment and user_id, via `with(['category', 'versions', 'feedback'])`. Confirm whether feedback comments are intended to be visible to every reader of the article or only to administrators/the submitting user. No change made because the intended feedback visibility contract is not yet established.
+- The detail response also includes all article versions. Confirm whether full historical version bodies are intended to be available to every reader who can access the current article.
+
+Next:
+1. TODO — inspect the documentation UI's use of feedback and version history, then add API tests for STAFF/OWNER/ADMIN/DEV access, draft invisibility, minimum-role boundaries, feedback ownership/visibility, and publish/manage distinction.
+2. TODO — only change response serialization if tests and existing UI/business intent establish that feedback or version data must be restricted.
+3. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+4. BLOCKED — Numeric-cell format decision requires Owner.
+5. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+Session note:
+- All work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, or deployment.
+- No local worktree or local PHPUnit run was available in this GitHub-only session. CI results above are the verification evidence.
