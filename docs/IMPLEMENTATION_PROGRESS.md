@@ -858,7 +858,7 @@ Next:
 
 ## Progress update — Master Data read permission enforcement (2026-12-04)
 
-Status: IN_PROGRESS — implementation and focused regression coverage committed; CI verification pending.
+Status: DONE — implementation and regression coverage passed all three GitHub Actions workflows on commit `402b0564f64806c722c1eb361770b457545cf9b2`.
 
 Root cause:
 - The 17 Master Data API controllers protected create/update/delete with `master.manage`, but list/detail endpoints relied only on the authenticated API route.
@@ -874,12 +874,17 @@ Changes:
 Commits:
 - Controller guards: commits from `8e393721` through `b4f90f11`.
 - Regression test: `5c05e0b07f7f1d3a463dc87850ed8157150ae078`.
+- Progress record: `402b0564f64806c722c1eb361770b457545cf9b2`.
 
 Verification:
-- Pending PHP & PostgreSQL, Browser E2E, and Sentanu Jaya CI for the final regression-test commit. Do not mark DONE until required workflows pass.
-- Prior Stock API STAFF read/adjustment permission coverage passed all three workflows on commit `74381e3cb31ca2ebe2f1abbccac01f71e0d6ac1d` (PHP & PostgreSQL run 893, Browser E2E run 918, Sentanu Jaya CI run 254).
+- Sentanu Jaya CI run `47371088170` (#273): PASS.
+- PHP & PostgreSQL Tests run `47371088209` (#912): PASS.
+- Browser E2E run `47371087871` (#937): PASS.
+- Browser E2E's backend integration, frontend TypeScript/production build, Surat Jalan/Invoice print tests, login intro tests (when available), and full browser suite completed successfully.
 
 Next:
-1. Verify all three GitHub Actions workflows for the Master Data read permission regression.
-2. If they pass, mark this coverage DONE and continue to the next targeted authorization gap.
-3. Keep Master Data Excel/LibreOffice interoperability and Owner UAT, numeric-cell format decision, and Master Data blank-after-save reproduction BLOCKED pending required external evidence.
+1. TODO — Add focused User Management API regression coverage for STAFF denial on list/create/update/deactivate and self-deactivation protection; preserve the current ADMIN/OWNER restrictions.
+2. TODO — Review ERP Documentation Center endpoint authorization and role visibility against the existing permission contract; do not change the ADMIN/OWNER distinction without evidence or approval.
+3. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+4. BLOCKED — Numeric-cell format decision requires Owner.
+5. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
