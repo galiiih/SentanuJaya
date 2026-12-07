@@ -90,4 +90,58 @@ class DocumentationCenterApiTest extends TestCase
         ]);
     }
 
+
+    public function test_minimum_role_and_publish_permission_boundaries_remain_enforced(): void
+    {
+        $staff = User::factory()->create(['role' => 'STAFF']);
+        $owner = User::factory()->create(['role' => 'OWNER']);
+        $admin = User::factory()->create(['role' => 'ADMIN']);
+
+        $restrictedArticle = ErpDocumentation::create([
+            'slug' => 'owner-only-guide',
+            'title' => 'Owner Only Guide',
+            'summary' => 'Restricted guide',
+            'body_markdown' => '# Owner content',
+            'minimum_role' => 'OWNER',
+            'publication_status' => 'published',
+            'published_at' => now(),
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        $this->actingAs($staff)
+            ->getJson('/api/v1/documentation/' . $restrictedArticle->slug)
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->getJson('/api/v1/documentation/' . $restrictedArticle->slug)
+            ->assertOk();
+
+        $draft = ErpDocumentation::create([
+            'slug' => 'publish-permission-check',
+            'title' => 'Publish Permission Check',
+            'summary' => 'Draft article',
+            'body_markdown' => '# Draft',
+            'minimum_role' => 'STAFF',
+            'publication_status' => 'draft',
+            'published_at' => null,
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->postJson('/api/v1/documentation/' . $draft->id . '/publish')
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->postJson('/api/v1/documentation/' . $draft->id . '/publish')
+            ->assertOk()
+            ->assertJsonPath('data.publication_status', 'published');
+
+        $this->assertDatabaseHas('erp_documentation', [
+            'id' => $draft->id,
+            'publication_status' => 'published',
+        ]);
+    }
+
 }
