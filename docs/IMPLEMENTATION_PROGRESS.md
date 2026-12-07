@@ -929,3 +929,41 @@ Next:
 Session note:
 - All work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, or deployment.
 - No local worktree or local PHPUnit run was available in this GitHub-only session. CI results above are the verification evidence.
+
+## Verification update — ERP Documentation Center response exposure (2026-12-07)
+
+Status: PARTIALLY VERIFIED — first response-shape fix passed all CI; follow-up unpublished-feedback boundary is implemented with regression coverage and awaits CI.
+
+Completed:
+- Removed eager loading of `versions` and `feedback` from the article detail endpoint. The reader-facing detail response now contains only the current article and its category; internal feedback comments/user identifiers and historical version bodies are not serialized.
+- Added `DocumentationCenterApiTest::test_article_readers_do_not_receive_internal_feedback_or_version_history`.
+- Browser UI inspection confirmed the Documentation Center renders current article content, category, related articles, and a helpful/not-helpful action; it does not render historical versions or a list of other readers' feedback.
+
+Root cause found in follow-up:
+- The list and detail endpoints require both `publication_status = published` and a non-null `published_at`, but the feedback endpoint previously checked only publication status. A record marked published with a null publication timestamp was hidden from readers but still accepted feedback by article UUID.
+
+Changes:
+- Feedback lookup now also requires a non-null `published_at`, matching the visibility contract of list/detail.
+- Added `DocumentationCenterApiTest::test_feedback_is_rejected_for_articles_without_a_publication_timestamp`; it expects HTTP 404 and verifies no feedback row is created.
+- No permission matrix, role ranks, publish/manage distinction, article lifecycle, or business workflow changed.
+
+Commits:
+- Response serialization fix: `820050e80e5c6b1198c9fa9a9c9368efeb5504ac`.
+- Response-shape regression test: `29e15d9a3734732b50bb91119affbbaa002cc307`.
+- Feedback visibility consistency fix: `81bbc1963bb39d82ec41d6d6072c55f33ec20cce`.
+- Hidden-article feedback regression test: `385ba379ca75ba1a73f1ab090d3d36db6e8dabed`.
+
+Verification:
+- Combined commit `29e15d9a3734732b50bb91119affbbaa002cc307`: Sentanu Jaya CI run `47612001388` (#278), PHP & PostgreSQL Tests run `47612001359` (#917), and Browser E2E run `47612001317` (#942) all PASS.
+- Follow-up feedback timestamp fix and regression test: CI pending. Do not mark this follow-up DONE until all three workflows pass.
+
+Next:
+1. TODO — verify all three workflows for the follow-up commit.
+2. TODO — after CI passes, mark Documentation Center authorization/response regression DONE and continue next targeted API lifecycle/authorization gap.
+3. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+4. BLOCKED — Numeric-cell format decision requires Owner.
+5. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+Session note:
+- Work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, or deployment.
+- This session used GitHub-hosted source edits and CI; no local worktree or local PHPUnit execution was available.
