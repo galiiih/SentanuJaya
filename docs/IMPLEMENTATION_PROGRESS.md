@@ -999,3 +999,39 @@ Next:
 Session note:
 - Branch remains `feat/sidebar-collapse-navigation-new`; branch head was confirmed identical to commit `2f6f8d4` before this documentation-only update. No branch switch, merge, deployment, or business-rule change.
 - Source edits and CI verification were performed through GitHub; no local worktree or local PHPUnit execution was available.
+
+
+## Verification update — Material batch consumption integrity (2026-12-07)
+
+Status: DONE — material usage now maintains batch balances and rejects invalid batch consumption; all three required CI workflows passed for commit `04695e09854dfab41e6f4705b102751e4d6965b0`.
+
+Root cause:
+- `InventoryService::postMaterialUsage()` reduced warehouse stock but did not reduce `material_batches.quantity_remaining`.
+- A supplied `batch_id` was recorded in the stock movement without verifying that the batch belonged to the consumed material or had sufficient active balance. This allowed batch ledger drift and cross-material batch references.
+
+Changes:
+- Lock the selected batch during posting; validate existence, material ownership, ACTIVE status, and sufficient remaining quantity.
+- Decrement batch remaining quantity to three decimal places and mark it EXHAUSTED when the balance reaches zero.
+- Preserve existing warehouse stock decrement and average-cost behavior.
+- Added regression tests for successful batch exhaustion, cross-material batch rejection, and batch balance shortage while total warehouse stock is sufficient.
+- Invalid posting leaves the usage DRAFT and does not mutate stock, batch balance, or stock movements.
+
+Relevant commits:
+- Service fix: `dee218f5523b50056539fd7950fe8ae7343455a2`.
+- Batch consumption and validation test fixes: `25c48ed5ea493b342c0e3fed46a4318f03c8a1a7`, `04695e09854dfab41e6f4705b102751e4d6965b0`.
+
+Verification for `04695e09854dfab41e6f4705b102751e4d6965b0`:
+- Sentanu Jaya CI run `47792251656`: PASS.
+- PHP & PostgreSQL Tests run `47792251901`: PASS.
+- Browser E2E run `47792251654`: PASS, including Surat Jalan/Invoice print tests, login intro tests, and full browser E2E.
+- No local worktree or local PHPUnit execution was available; GitHub Actions are the verification evidence.
+
+Next:
+1. TODO — add regression coverage proving a batch with non-ACTIVE status (for example EXHAUSTED) cannot be consumed, with no stock or movement mutation.
+2. TODO — continue targeted inventory lifecycle checks for receipt cancellation/reversal and batch/stock ledger consistency.
+3. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+4. BLOCKED — Numeric-cell format decision requires Owner.
+5. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+Session note:
+- Work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, deployment, or ERP business/tax/payment rule change.
