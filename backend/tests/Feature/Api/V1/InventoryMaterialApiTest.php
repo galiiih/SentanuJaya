@@ -191,7 +191,7 @@ class InventoryMaterialApiTest extends TestCase
             'stock_uom_id' => $uom->id,
         ]);
 
-        $receipt = \\App\\Models\\MaterialReceipt::create([
+        $receipt = \App\Models\${name}::create([
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
             'receipt_number' => 'MR-BATCH-001',
@@ -208,7 +208,7 @@ class InventoryMaterialApiTest extends TestCase
         ]);
         app(InventoryService::class)->postMaterialReceipt($receipt, $admin->id);
 
-        $batch = \\App\\Models\\MaterialBatch::where('material_id', $material->id)->where('batch_number', 'BATCH-001')->firstOrFail();
+        $batch = \App\Models\${name}::where('material_id', $material->id)->where('batch_number', 'BATCH-001')->firstOrFail();
         $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
@@ -278,7 +278,7 @@ class InventoryMaterialApiTest extends TestCase
             'average_unit_cost' => 25000,
             'total_value' => 250000,
         ]);
-        $batch = \\App\\Models\\MaterialBatch::create([
+        $batch = \App\Models\${name}::create([
             'material_id' => $otherMaterial->id,
             'batch_number' => 'WRONG-MATERIAL-BATCH',
             'received_date' => '2026-12-07',
