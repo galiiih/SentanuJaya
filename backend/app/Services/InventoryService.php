@@ -168,6 +168,29 @@ class InventoryService
                 }
 
                 $qtyOut = (float) $line->quantity;
+                if ($line->batch_id) {
+                    $batch = MaterialBatch::query()->lockForUpdate()->find($line->batch_id);
+
+                    if (!$batch || $batch->material_id !== $materialId) {
+                        throw ValidationException::withMessages(['lines' => ['Selected batch does not belong to the usage material.']]);
+                    }
+
+                    if ($batch->status !== 'ACTIVE') {
+                        throw ValidationException::withMessages(['lines' => ['Only ACTIVE material batches can be used.']]);
+                    }
+
+                    $batchRemaining = (float) $batch->quantity_remaining;
+                    if ($batchRemaining < $qtyOut) {
+                        throw ValidationException::withMessages(['lines' => ["Insufficient batch quantity for material {$line->material->code}. Available in batch: {$batchRemaining}"]]);
+                    }
+
+                    $nextBatchRemaining = round($batchRemaining - $qtyOut, 3);
+                    $batch->update([
+                        'quantity_remaining' => $nextBatchRemaining,
+                        'status' => $nextBatchRemaining <= 0 ? 'EXHAUSTED' : 'ACTIVE',
+                    ]);
+                }
+
                 $avgCost = (float) $stock->average_unit_cost;
                 $valueOut = $qtyOut * $avgCost;
 
