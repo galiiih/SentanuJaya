@@ -220,7 +220,10 @@ class ErpDocumentationController extends BaseApiController
     public function feedback(Request $request, string $id): JsonResponse
     {
         $data = $request->validate(['was_helpful' => 'required|boolean', 'comment' => 'nullable|string|max:2000']);
-        $article = ErpDocumentation::query()->where('id', $id)->where('publication_status', 'published')->firstOrFail();
+        $article = ErpDocumentation::query()->where('id', $id)
+            ->where('publication_status', 'published')
+            ->whereNotNull('published_at')
+            ->firstOrFail();
         abort_unless($this->roleRank($request->user()?->role) >= $this->roleRank($article->minimum_role), 403);
         $feedback = ErpDocumentationFeedback::updateOrCreate(
             ['documentation_id' => $article->id, 'user_id' => $request->user()->id],
