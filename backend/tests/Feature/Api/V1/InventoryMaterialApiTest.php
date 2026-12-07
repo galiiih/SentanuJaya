@@ -171,6 +171,145 @@ class InventoryMaterialApiTest extends TestCase
         ]);
     }
 
+    public function test_material_usage_decrements_the_selected_batch_and_marks_it_exhausted(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Batch', 'code' => 'SJ-BATCH-01', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-BATCH-01']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-BATCH-01', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-BATCH-01', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-01',
+            'name' => 'Cat Batch',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+
+        $receipt = \\App\\Models\\MaterialReceipt::create([
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-BATCH-001',
+            'receipt_date' => '2026-12-07',
+            'status' => 'DRAFT',
+        ]);
+        $receipt->lines()->create([
+            'material_id' => $material->id,
+            'batch_number' => 'BATCH-001',
+            'quantity' => 5,
+            'uom_id' => $uom->id,
+            'unit_cost' => 25000,
+            'subtotal' => 125000,
+        ]);
+        app(InventoryService::class)->postMaterialReceipt($receipt, $admin->id);
+
+        $batch = \\App\\Models\\MaterialBatch::where('material_id', $material->id)->where('batch_number', 'BATCH-001')->firstOrFail();
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-BATCH-001',
+            'usage_date' => '2026-12-07',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_id' => $batch->id,
+                'quantity' => 5,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+
+        $usageId = $usageResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertOk();
+
+        $this->assertDatabaseHas('material_batches', [
+            'id' => $batch->id,
+            'quantity_remaining' => 0,
+            'status' => 'EXHAUSTED',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 0,
+        ]);
+        $this->assertDatabaseHas('stock_movements', [
+            'reference_id' => $usageId,
+            'batch_id' => $batch->id,
+            'quantity_out' => 5,
+        ]);
+    }
+
+    public function test_material_usage_rejects_a_batch_belonging_to_another_material(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Batch Validation', 'code' => 'SJ-BATCH-02', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-BATCH-02']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-BATCH-02', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-BATCH-02', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-02',
+            'name' => 'Cat Batch A',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+        $otherMaterial = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-03',
+            'name' => 'Cat Batch B',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+        $stock = Stock::create([
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 10,
+            'average_unit_cost' => 25000,
+            'total_value' => 250000,
+        ]);
+        $batch = \\App\\Models\\MaterialBatch::create([
+            'material_id' => $otherMaterial->id,
+            'batch_number' => 'WRONG-MATERIAL-BATCH',
+            'received_date' => '2026-12-07',
+            'quantity_received' => 10,
+            'quantity_remaining' => 10,
+            'unit_cost' => 25000,
+            'status' => 'ACTIVE',
+        ]);
+
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-BATCH-INVALID-001',
+            'usage_date' => '2026-12-07',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_id' => $batch->id,
+                'quantity' => 2,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+
+        $usageId = $usageResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('stocks', ['id' => $stock->id, 'quantity_on_hand' => 10]);
+        $this->assertDatabaseHas('material_batches', ['id' => $batch->id, 'quantity_remaining' => 10]);
+        $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
+    }
+
     public function test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel(): void
     {
         $admin = $this->user('ADMIN');
