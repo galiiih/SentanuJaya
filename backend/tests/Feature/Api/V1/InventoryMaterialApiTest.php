@@ -312,6 +312,68 @@ class InventoryMaterialApiTest extends TestCase
         $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
     }
 
+    public function test_material_usage_rejects_quantity_above_batch_balance_even_when_total_stock_is_sufficient(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Batch Limit', 'code' => 'SJ-BATCH-LIMIT', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-BATCH-LIMIT']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-BATCH-LIMIT', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-BATCH-LIMIT', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-LIMIT',
+            'name' => 'Paint Batch Limit',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+        $stock = Stock::create([
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 10,
+            'average_unit_cost' => 25000,
+            'total_value' => 250000,
+        ]);
+        $batch = \App\Models\MaterialBatch::create([
+            'material_id' => $material->id,
+            'batch_number' => 'LIMITED-BATCH-001',
+            'received_date' => '2026-12-07',
+            'quantity_received' => 5,
+            'quantity_remaining' => 3,
+            'unit_cost' => 25000,
+            'status' => 'ACTIVE',
+        ]);
+
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-BATCH-LIMIT-001',
+            'usage_date' => '2026-12-07',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_id' => $batch->id,
+                'quantity' => 4,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+
+        $usageId = $usageResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('stocks', ['id' => $stock->id, 'quantity_on_hand' => 10]);
+        $this->assertDatabaseHas('material_batches', [
+            'id' => $batch->id,
+            'quantity_remaining' => 3,
+            'status' => 'ACTIVE',
+        ]);
+        $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
+    }
+
     public function test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel(): void
     {
         $admin = $this->user('ADMIN');
