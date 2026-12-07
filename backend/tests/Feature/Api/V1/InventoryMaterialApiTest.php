@@ -374,6 +374,68 @@ class InventoryMaterialApiTest extends TestCase
         $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
     }
 
+    public function test_material_usage_rejects_a_batch_that_is_not_active(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Inactive Batch', 'code' => 'SJ-BATCH-INACTIVE', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-BATCH-INACTIVE']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-BATCH-INACTIVE', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-BATCH-INACTIVE', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-INACTIVE',
+            'name' => 'Inactive Batch Paint',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+        $stock = Stock::create([
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 10,
+            'average_unit_cost' => 25000,
+            'total_value' => 250000,
+        ]);
+        $batch = \App\Models\MaterialBatch::create([
+            'material_id' => $material->id,
+            'batch_number' => 'INACTIVE-BATCH-001',
+            'received_date' => '2026-12-07',
+            'quantity_received' => 5,
+            'quantity_remaining' => 0,
+            'unit_cost' => 25000,
+            'status' => 'EXHAUSTED',
+        ]);
+
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-BATCH-INACTIVE-001',
+            'usage_date' => '2026-12-07',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_id' => $batch->id,
+                'quantity' => 1,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+
+        $usageId = $usageResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('stocks', ['id' => $stock->id, 'quantity_on_hand' => 10]);
+        $this->assertDatabaseHas('material_batches', [
+            'id' => $batch->id,
+            'quantity_remaining' => 0,
+            'status' => 'EXHAUSTED',
+        ]);
+        $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
+    }
+
     public function test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel(): void
     {
         $admin = $this->user('ADMIN');
