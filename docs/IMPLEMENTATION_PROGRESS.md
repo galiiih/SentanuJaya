@@ -967,3 +967,35 @@ Next:
 Session note:
 - Work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, or deployment.
 - This session used GitHub-hosted source edits and CI; no local worktree or local PHPUnit execution was available.
+
+## Verification update — ERP Documentation Center authorization and response regression (2026-12-07)
+
+Status: DONE — latest commit `2f6f8d428ca88dfa28aab4d8efd83eccd8954eda` passed all three required GitHub Actions workflows. This update supersedes the earlier pending-verification notes above.
+
+Completed and verified:
+- Article detail responses no longer serialize historical version bodies or reader-wide feedback records/comments/user identifiers; the UI only needs current article content and a helpful/not-helpful action.
+- Feedback submission now requires the same visibility conditions as article listing/detail, including `publication_status = published` and non-null `published_at`. Hidden/unpublished articles cannot accept feedback by UUID.
+- Minimum-role visibility and the existing `documentation.manage` versus `documentation.publish` boundary are covered by regression tests: STAFF cannot read OWNER-minimum content; OWNER can read it but cannot publish; ADMIN can publish.
+- No role grants, role ranking, publish/manage policy, article lifecycle, or ERP business rules changed.
+
+Relevant commits:
+- Response serialization fix: `820050e80e5c6b1198c9fa9a9c9368efeb5504ac`.
+- Response-shape regression test: `29e15d9a3734732b50bb91119affbbaa002cc307`.
+- Feedback visibility consistency fix: `81bbc1963bb39d82ec41d6d6072c55f33ec20cce`.
+- Hidden-article feedback regression test: `385ba379ca75ba1a73f1ab090d3d36db6e8dabed`.
+- Minimum-role and publish-permission regression test: `2f6f8d428ca88dfa28aab4d8efd83eccd8954eda`.
+
+Verification for commit `2f6f8d428ca88dfa28aab4d8efd83eccd8954eda`:
+- Sentanu Jaya CI run `47744234283` (#282): PASS.
+- PHP & PostgreSQL Tests run `47744234351` (#921): PASS.
+- Browser E2E run `47744234240` (#946): PASS; final poll confirms completed successfully with no failed steps.
+
+Next:
+1. TODO — continue targeted API authorization/lifecycle regression review, beginning with inventory/warehouse and stock endpoints; preserve current permission matrix and inventory posting semantics.
+2. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT.
+3. BLOCKED — Numeric-cell format decision requires Owner.
+4. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+
+Session note:
+- Branch remains `feat/sidebar-collapse-navigation-new`; branch head was confirmed identical to commit `2f6f8d4` before this documentation-only update. No branch switch, merge, deployment, or business-rule change.
+- Source edits and CI verification were performed through GitHub; no local worktree or local PHPUnit execution was available.
