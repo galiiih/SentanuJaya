@@ -710,6 +710,7 @@ class InventoryMaterialApiTest extends TestCase
         $company = Company::create(['name' => 'PT Sentanu Receipt Batch Required', 'code' => 'SJ-RECEIPT-BATCH-REQUIRED', 'tax_id' => '123']);
         $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-RECEIPT-BATCH-REQUIRED']);
         $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-RECEIPT-BATCH-REQUIRED', 'name' => 'Batch Warehouse']);
+        $supplier = Supplier::create(['company_id' => $company->id, 'code' => 'SUP-RECEIPT-BATCH-REQUIRED', 'name' => 'Receipt Supplier']);
         $uom = Uom::create(['code' => 'LTR-RECEIPT-BATCH-REQUIRED', 'name' => 'Liter']);
         $material = Material::create([
             'company_id' => $company->id,
@@ -728,6 +729,7 @@ class InventoryMaterialApiTest extends TestCase
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
             'receipt_number' => 'MR-BATCH-REQUIRED-001',
+            'supplier_id' => $supplier->id,
             'receipt_date' => '2026-12-08',
             'lines' => [[
                 'material_id' => $material->id,
