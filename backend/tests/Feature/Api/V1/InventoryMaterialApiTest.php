@@ -647,4 +647,60 @@ class InventoryMaterialApiTest extends TestCase
         $this->assertSame(1, \App\Models\MaterialUsage::query()->count());
     }
 
+
+    public function test_batch_tracked_material_usage_requires_a_batch_and_preserves_inventory_when_missing(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Required Batch', 'code' => 'SJ-BATCH-REQUIRED', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-BATCH-REQUIRED']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-BATCH-REQUIRED', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-BATCH-REQUIRED', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-BATCH-REQUIRED',
+            'name' => 'Batch Tracked Paint',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+        $stock = Stock::create([
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 5,
+            'average_unit_cost' => 25000,
+            'total_value' => 125000,
+        ]);
+
+        $usageResponse = $this->actingAs($admin)->postJson('/api/v1/material-usages', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'usage_number' => 'MU-BATCH-REQUIRED-001',
+            'usage_date' => '2026-12-08',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 2,
+                'uom_id' => $uom->id,
+            ]],
+        ])->assertStatus(201);
+
+        $usageId = $usageResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_usages', ['id' => $usageId, 'status' => 'DRAFT']);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantity_on_hand' => 5,
+            'total_value' => 125000,
+        ]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'reference_type' => 'MATERIAL_USAGE',
+            'reference_id' => $usageId,
+        ]);
+    }
+
+
 }

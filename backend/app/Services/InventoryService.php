@@ -154,6 +154,10 @@ class InventoryService
                     throw ValidationException::withMessages(['lines' => ['Usage quantity must be greater than zero.']]);
                 }
 
+                if ($line->material->is_batch_tracked && !$line->batch_id) {
+                    throw ValidationException::withMessages(['lines' => ["A batch must be selected for batch-tracked material {$line->material->code}."]]);
+                }
+
                 $warehouseId = $locked->warehouse_id;
                 $materialId = $line->material_id;
 
