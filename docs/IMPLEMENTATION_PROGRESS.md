@@ -1129,3 +1129,55 @@ Safeguards:
 - No tax, PPh, PPN, payment, or other business rules changed.
 - No branch switch, merge, or deployment.
 - Continue only on `feat/sidebar-collapse-navigation-new`.
+
+## Verification update — Batch-tracked material receipt integrity (2026-12-08)
+
+Status: IN_PROGRESS — production guard and regression test are committed. Sentanu Jaya CI and PHP/PostgreSQL tests passed; Browser E2E is still running.
+
+Root cause:
+- Material Receipt posting accepted a line for a material with `is_batch_tracked = true` even when `batch_number` was empty.
+- The service increased warehouse stock and wrote an IN movement without creating/updating a corresponding material batch, causing the warehouse stock ledger and batch ledger to diverge.
+
+Changes:
+- `backend/app/Services/InventoryService.php`: before stock mutation, reject a receipt line with missing batch number when its material is batch-tracked.
+- `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php`: regression test confirms posting returns HTTP 422, receipt remains DRAFT, and no stock row, batch, or stock movement is created.
+- First CI attempt exposed a test-fixture issue: `material_receipts.supplier_id` is NOT NULL. Added a valid supplier fixture and supplied its ID; production logic was not changed for this test-only failure.
+
+Commits:
+- Production guard + regression test: `5a72306d0f3c7e7c27ea76ca50622d7d431e5c2c`.
+- Test fixture correction: `75c1819675e7c17dd58c09297d2dc5373044ef38`.
+
+Verification for `75c1819675e7c17dd58c09297d2dc5373044ef38`:
+- Sentanu Jaya CI run `48067675276`: PASS (Backend PHPUnit; frontend TypeScript/build and lint).
+- PHP & PostgreSQL Tests run `48067675385`: PASS.
+- Browser E2E run `48067675305`: IN_PROGRESS; Playwright Chromium installation still running when this note was written.
+- No local worktree or local test execution was available; GitHub Actions are the verification source.
+
+Inventory lifecycle findings:
+- Material Receipt and Material Usage have only DRAFT cancellation. POSTED records are intentionally not cancelled by current service methods; no reversal endpoints or compensating stock movements exist in the API routes.
+- Do not implement posted receipt/usage reversal without defining accounting/stock movement reversal policy, including batch restoration, cost valuation, duplicate reversal prevention, and period/date handling.
+- Stock Adjustment currently changes warehouse-level stock without a batch ID. For batch-tracked materials this can desynchronize batch balances. The appropriate IN/OUT batch allocation workflow is not defined; do not invent one or silently mutate batch balances.
+- Re-receipt of an existing `material_id + batch_number` still requires an owner-approved policy for EXHAUSTED/EXPIRED lots, expiry conflicts, and unit-cost differences.
+
+Task list:
+1. DONE — batch-tracked material usage requires a selected batch; selected batch ownership, ACTIVE status, and sufficient balance are validated.
+2. DONE — batch-tracked material receipt requires a batch number before posting; invalid posting does not mutate stock, batch, or movement records.
+3. DONE — regression coverage for draft-only receipt/usage cancellation and posted receipt cancellation rejection.
+4. BLOCKED — define same-lot re-receipt semantics for EXHAUSTED/EXPIRED batches, expiry conflicts, and changed costs.
+5. BLOCKED — define batch-level stock adjustment IN/OUT allocation; current warehouse-only adjustment is not safe for batch-tracked material.
+6. BLOCKED — define posted receipt/usage reversal semantics before implementing compensating movements and batch restoration.
+7. TODO — continue targeted stock movement ledger checks, including chronological balance snapshots and duplicate posting protection.
+8. IN_PROGRESS — Master Data bulk import/export: native XLSX and transactional batch import exist; full 11-resource coverage, Excel/LibreOffice interoperability, and Owner UAT remain outstanding.
+9. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT require business-user validation.
+10. BLOCKED — Numeric-cell formatting requires Owner decision.
+11. BLOCKED — Master Data blank-after-save needs a reproducible entity/action sequence or browser console error.
+12. TODO — complete English UI consistency and translate database-resident ERP articles after receiving actual content export.
+13. TODO — complete realistic Customer PO → customer-owned goods → production → QC → Surat Jalan → Invoice → Payment UAT.
+14. TODO — complete remaining browser navigation and endpoint-specific role/action permission regression.
+15. TODO — verify business document templates and print output using business data and obtain Owner review.
+16. TODO — production readiness: VPS/environment/secrets, storage, queues, logs, monitoring, backup/restore, opening data, training, and Owner sign-off.
+
+Safeguards:
+- No tax, PPh, PPN, payment, or other business rules changed.
+- No branch switch, merge, or deployment.
+- Continue only on `feat/sidebar-collapse-navigation-new`.
