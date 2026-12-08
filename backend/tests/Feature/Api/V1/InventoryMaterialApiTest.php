@@ -703,4 +703,54 @@ class InventoryMaterialApiTest extends TestCase
     }
 
 
+
+    public function test_batch_tracked_material_receipt_requires_batch_number_before_stock_is_posted(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Receipt Batch Required', 'code' => 'SJ-RECEIPT-BATCH-REQUIRED', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-RECEIPT-BATCH-REQUIRED']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-RECEIPT-BATCH-REQUIRED', 'name' => 'Batch Warehouse']);
+        $uom = Uom::create(['code' => 'LTR-RECEIPT-BATCH-REQUIRED', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-RECEIPT-BATCH-REQUIRED',
+            'name' => 'Batch Tracked Paint Receipt',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+
+        $receiptResponse = $this->actingAs($admin)->postJson('/api/v1/material-receipts', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-BATCH-REQUIRED-001',
+            'receipt_date' => '2026-12-08',
+            'lines' => [[
+                'material_id' => $material->id,
+                'quantity' => 3,
+                'uom_id' => $uom->id,
+                'unit_cost' => 25000,
+            ]],
+        ])->assertStatus(201);
+
+        $receiptId = $receiptResponse->json('data.id');
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$receiptId}/post")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_receipts', ['id' => $receiptId, 'status' => 'DRAFT']);
+        $this->assertDatabaseMissing('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+        ]);
+        $this->assertDatabaseMissing('material_batches', ['material_id' => $material->id]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'reference_type' => 'MATERIAL_RECEIPT',
+            'reference_id' => $receiptId,
+        ]);
+    }
+
+
 }

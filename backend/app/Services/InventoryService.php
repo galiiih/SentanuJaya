@@ -32,6 +32,10 @@ class InventoryService
                     throw ValidationException::withMessages(['lines' => ["Material {$line->material->code} is inactive."]]);
                 }
 
+                if ($line->material->is_batch_tracked && blank($line->batch_number)) {
+                    throw ValidationException::withMessages(['lines' => ["A batch number is required for batch-tracked material {$line->material->code}."]]);
+                }
+
                 $warehouseId = $locked->warehouse_id;
                 $materialId = $line->material_id;
 
