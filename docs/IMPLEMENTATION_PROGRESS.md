@@ -1035,3 +1035,49 @@ Next:
 
 Session note:
 - Work remains on `feat/sidebar-collapse-navigation-new`; no branch switch, merge, deployment, or ERP business/tax/payment rule change.
+
+## Verification update — Inventory batch and material receipt lifecycle (2026-12-08)
+
+Status: DONE for batch consumption validation and receipt cancellation regression coverage. CI for the latest branch head e5de5c4d73b33024e852771eb57a1afeba1c3083 passed all three required workflows.
+
+Completed:
+- Added the non-ACTIVE batch consumption regression test. A batch that is no longer ACTIVE is rejected and the invalid usage does not mutate stock, batch balance, or stock movements.
+- Added material receipt cancellation lifecycle regression coverage:
+  - Cancelling a DRAFT receipt changes it to CANCELLED and creates no stock row, material batch, or stock movement.
+  - Cancelling a POSTED receipt is rejected with HTTP 422; receipt remains POSTED and the stock quantity, batch received/remaining quantities, ACTIVE status, and receipt movement remain unchanged.
+- The receipt cancellation service already enforces draft-only cancellation; this work adds regression coverage rather than changing production inventory behavior.
+- The first CI attempt for the receipt test exposed a test-only missing import for StockMovement. Added the import in commit e5de5c4d73b33024e852771eb57a1afeba1c3083; no production code change was required for that failure.
+- Reviewed the material batch schema: material_id + batch_number is unique. Re-receipt behavior for an existing EXHAUSTED/EXPIRED batch remains an investigation item; no status behavior was changed based only on a hypothesis.
+
+Commits:
+- Material batch stock/consumption service fix: dee218f5523b50056539fd7950fe8ae7343455a2.
+- Batch consumption regression coverage: 25c48ed5ea493b342c0e3fed46a4318f03c8a1a7, 04695e09854dfab41e6f4705b102751e4d6965b0, 9df17dbdf770ec91aee8a81fb54de0980425dc48.
+- Material receipt cancellation regression: cf9b1471105850f1465f2a107f34c980d2ca1260.
+- Test import correction: e5de5c4d73b33024e852771eb57a1afeba1c3083.
+
+Verification for latest branch head e5de5c4d73b33024e852771eb57a1afeba1c3083:
+- Sentanu Jaya CI run 48007383299: PASS — frontend build/lint and backend PHPUnit.
+- PHP & PostgreSQL Tests run 48007383260: PASS.
+- Browser E2E run 48007383279: PASS.
+- No local worktree or local test execution was available; GitHub Actions are the verification evidence.
+
+Current task list:
+1. DONE — inventory batch consumption maintains batch remaining quantity, validates material ownership, ACTIVE status, and sufficient batch balance.
+2. DONE — reject consumption of non-ACTIVE batches without ledger mutation.
+3. DONE — draft-only material receipt cancellation behavior is regression-tested; posted receipt cancellation is rejected without stock/batch/movement mutation.
+4. TODO — inspect and test re-receipt against an existing EXHAUSTED or EXPIRED batch. Confirm intended lot identity and expiry semantics before changing status behavior.
+5. TODO — continue targeted inventory lifecycle review for stock adjustments, receipt/usage reversal, and stock movement ledger consistency; only change behavior when a concrete defect is established.
+6. IN_PROGRESS — Master Data bulk import/export completion: native XLSX reader/writer and transactional server batch import exist, but full 11-resource coverage, Excel/LibreOffice interoperability, and Owner UAT remain outstanding. Review earlier Master Data sections in this document for exact implemented scope and test gaps.
+7. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT require actual business-user validation.
+8. BLOCKED — Numeric-cell format behavior requires Owner decision; do not assume formatting requirements.
+9. BLOCKED — Master Data blank-after-save requires a reproducible entity/action sequence or browser console error.
+10. TODO — complete full English UI consistency and translate database-resident ERP articles after receiving an export/source of their actual content.
+11. TODO — complete realistic end-to-end business UAT: Customer PO → customer-owned goods → production → QC accepted/rejected quantities → Surat Jalan → Invoice → Payment.
+12. TODO — complete browser navigation and endpoint-specific permission regression coverage for remaining role/business-action combinations.
+13. TODO — verify business document templates and actual browser print output using business data and obtain Owner review.
+14. TODO — production readiness checklist: VPS/environment/secrets, storage, queues, logs, monitoring, backup/restore, opening data, training, and Owner sign-off.
+
+Safeguards:
+- No business/tax/PPh/PPN/payment rules were changed.
+- No branch switch, merge, or deployment was performed.
+- Continue only on feat/sidebar-collapse-navigation-new.
