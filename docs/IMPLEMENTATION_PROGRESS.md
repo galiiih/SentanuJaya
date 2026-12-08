@@ -1081,3 +1081,51 @@ Safeguards:
 - No business/tax/PPh/PPN/payment rules were changed.
 - No branch switch, merge, or deployment was performed.
 - Continue only on feat/sidebar-collapse-navigation-new.
+
+## Progress update — Batch-tracked material usage integrity (2026-12-08)
+
+Status: IN_PROGRESS — production validation and regression test are committed; two CI workflows passed and Browser E2E is still running at the time of this note.
+
+Root cause:
+- Material Usage allowed a line for a material with `is_batch_tracked = true` to omit `batch_id`.
+- `InventoryService::postMaterialUsage()` only decremented `material_batches.quantity_remaining` when a batch ID was supplied. The usage could therefore reduce warehouse stock without reducing any batch balance, causing the batch ledger and warehouse stock to diverge.
+
+Changes:
+- `backend/app/Services/InventoryService.php`: reject posting a batch-tracked material usage line when no batch is selected. Existing batch ownership, ACTIVE status, and sufficient-balance checks remain in force.
+- `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php`: added a regression test proving the missing-batch usage remains DRAFT and does not mutate stock or create a stock movement.
+
+Commit:
+- `c55d610f42e3d39c649f83ea6aea3cc50808463b` — `fix(inventory): require batch for tracked material usage`.
+
+Verification:
+- Sentanu Jaya CI run 48043856360: PASS (Backend PHPUnit; frontend TypeScript/build and lint).
+- PHP & PostgreSQL Tests run 48043856558: PASS.
+- Browser E2E run 48043856373: IN_PROGRESS when this note was written; Surat Jalan/Invoice print browser tests completed successfully, remaining browser E2E suite still running.
+- No local worktree/test execution was available; GitHub Actions are the verification source.
+
+Inventory lifecycle follow-up:
+- Re-receipt with an existing `material_id + batch_number` currently increments received/remaining quantities but leaves the existing batch status, expiry date, and unit cost unchanged. No automatic reactivation or expiry behavior has been introduced; confirm the intended lot/expiry policy before changing this.
+- Stock adjustments currently operate at warehouse/material level without a batch reference. For batch-tracked materials, the effect on batch balances needs a defined adjustment allocation policy before changing behavior.
+
+Task list:
+1. DONE — decrement selected batch balance during material usage and validate material ownership, ACTIVE status, and sufficient balance.
+2. DONE — reject consumption of non-ACTIVE batches without inventory/ledger mutation.
+3. DONE — regression-test draft-only receipt cancellation and posted receipt cancellation rejection.
+4. IN_PROGRESS — require a batch for every usage of batch-tracked materials; implementation committed, Browser E2E still pending.
+5. BLOCKED — define same-lot re-receipt behavior, especially EXHAUSTED/EXPIRED status, expiry-date conflicts, and cost differences.
+6. BLOCKED — define batch-level allocation rules for stock adjustments before changing adjustment behavior.
+7. TODO — inspect receipt/usage reversal and stock movement ledger consistency for concrete defects.
+8. IN_PROGRESS — Master Data bulk import/export: native XLSX and transactional batch import exist; 11-resource coverage, Excel/LibreOffice interoperability, and Owner UAT remain outstanding.
+9. BLOCKED — Master Data Excel/LibreOffice interoperability and Owner UAT require business-user validation.
+10. BLOCKED — Numeric-cell formatting requires Owner decision.
+11. BLOCKED — Master Data blank-after-save needs a reproducible entity/action sequence or browser console error.
+12. TODO — complete English UI consistency and translate database-resident ERP articles after receiving actual content export.
+13. TODO — complete realistic Customer PO → customer-owned goods → production → QC → Surat Jalan → Invoice → Payment UAT.
+14. TODO — complete remaining browser navigation and endpoint-specific role/action permission regression.
+15. TODO — verify business document templates and print output using business data and obtain Owner review.
+16. TODO — production readiness: VPS/environment/secrets, storage, queues, logs, monitoring, backup/restore, opening data, training, and Owner sign-off.
+
+Safeguards:
+- No tax, PPh, PPN, payment, or other business rules changed.
+- No branch switch, merge, or deployment.
+- Continue only on `feat/sidebar-collapse-navigation-new`.
