@@ -436,6 +436,98 @@ class InventoryMaterialApiTest extends TestCase
         $this->assertDatabaseMissing('stock_movements', ['reference_id' => $usageId]);
     }
 
+    public function test_material_receipt_cancellation_only_cancels_drafts_without_stock_or_batch_mutation(): void
+    {
+        $admin = $this->user('ADMIN');
+        $company = Company::create(['name' => 'PT Sentanu Receipt Cancel', 'code' => 'SJ-RECEIPT-CANCEL', 'tax_id' => '123']);
+        $branch = Branch::create(['company_id' => $company->id, 'name' => 'HQ', 'code' => 'HQ-RECEIPT-CANCEL']);
+        $warehouse = Warehouse::create(['branch_id' => $branch->id, 'code' => 'WH-RECEIPT-CANCEL', 'name' => 'Receipt Cancel Warehouse']);
+        $supplier = Supplier::create(['company_id' => $company->id, 'code' => 'SUP-RECEIPT-CANCEL', 'name' => 'Receipt Supplier']);
+        $uom = Uom::create(['code' => 'LTR-RECEIPT-CANCEL', 'name' => 'Liter']);
+        $material = Material::create([
+            'company_id' => $company->id,
+            'code' => 'MAT-RECEIPT-CANCEL',
+            'name' => 'Receipt Cancel Paint',
+            'category' => 'PAINT',
+            'unit' => 'LTR',
+            'minimum_stock' => 0,
+            'is_batch_tracked' => true,
+            'is_active' => true,
+            'purchase_uom_id' => $uom->id,
+            'stock_uom_id' => $uom->id,
+        ]);
+
+        $draftResponse = $this->actingAs($admin)->postJson('/api/v1/material-receipts', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-RECEIPT-CANCEL-DRAFT',
+            'supplier_id' => $supplier->id,
+            'receipt_date' => '2026-12-08',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_number' => 'DRAFT-CANCEL-BATCH',
+                'quantity' => 4,
+                'uom_id' => $uom->id,
+                'unit_cost' => 25000,
+            ]],
+        ])->assertStatus(201);
+        $draftId = $draftResponse->json('data.id');
+
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$draftId}/cancel")->assertOk();
+        $this->assertDatabaseHas('material_receipts', ['id' => $draftId, 'status' => 'CANCELLED']);
+        $this->assertDatabaseMissing('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+        ]);
+        $this->assertDatabaseMissing('material_batches', [
+            'material_id' => $material->id,
+            'batch_number' => 'DRAFT-CANCEL-BATCH',
+        ]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'reference_type' => 'MATERIAL_RECEIPT',
+            'reference_id' => $draftId,
+        ]);
+
+        $postedResponse = $this->actingAs($admin)->postJson('/api/v1/material-receipts', [
+            'company_id' => $company->id,
+            'warehouse_id' => $warehouse->id,
+            'receipt_number' => 'MR-RECEIPT-CANCEL-POSTED',
+            'supplier_id' => $supplier->id,
+            'receipt_date' => '2026-12-08',
+            'lines' => [[
+                'material_id' => $material->id,
+                'batch_number' => 'POSTED-CANCEL-BATCH',
+                'quantity' => 6,
+                'uom_id' => $uom->id,
+                'unit_cost' => 25000,
+            ]],
+        ])->assertStatus(201);
+        $postedId = $postedResponse->json('data.id');
+
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/post")->assertOk();
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/cancel")->assertStatus(422);
+
+        $this->assertDatabaseHas('material_receipts', ['id' => $postedId, 'status' => 'POSTED']);
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 6,
+        ]);
+        $this->assertDatabaseHas('material_batches', [
+            'material_id' => $material->id,
+            'batch_number' => 'POSTED-CANCEL-BATCH',
+            'quantity_received' => 6,
+            'quantity_remaining' => 6,
+            'status' => 'ACTIVE',
+        ]);
+        $this->assertDatabaseHas('stock_movements', [
+            'reference_type' => 'MATERIAL_RECEIPT',
+            'reference_id' => $postedId,
+            'quantity_in' => 6,
+        ]);
+        $this->assertSame(1, StockMovement::query()->where('reference_type', 'MATERIAL_RECEIPT')->count());
+    }
+
     public function test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel(): void
     {
         $admin = $this->user('ADMIN');
