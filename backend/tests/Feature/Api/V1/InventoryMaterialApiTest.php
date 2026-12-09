@@ -88,6 +88,21 @@ class InventoryMaterialApiTest extends TestCase
         // Re-posting should fail
         $repostResponse = $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$receiptId}/post");
         $repostResponse->assertStatus(422);
+
+        // A repeated POST must not create a second movement or change the posted balance.
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 20,
+            'average_unit_cost' => 50000,
+        ]);
+        $this->assertSame(
+            1,
+            StockMovement::query()
+                ->where('reference_type', 'MATERIAL_RECEIPT')
+                ->where('reference_id', $receiptId)
+                ->count()
+        );
     }
 
     public function test_material_usage_posting_decreases_stock_and_prevents_negative(): void
@@ -170,6 +185,21 @@ class InventoryMaterialApiTest extends TestCase
             'material_id' => $material->id,
             'quantity_on_hand' => 5,
         ]);
+
+        // A repeated POST must not consume stock or write another movement.
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId2}/post")->assertStatus(422);
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id' => $warehouse->id,
+            'material_id' => $material->id,
+            'quantity_on_hand' => 5,
+        ]);
+        $this->assertSame(
+            1,
+            StockMovement::query()
+                ->where('reference_type', 'MATERIAL_USAGE')
+                ->where('reference_id', $usageId2)
+                ->count()
+        );
     }
 
     public function test_material_usage_decrements_the_selected_batch_and_marks_it_exhausted(): void
