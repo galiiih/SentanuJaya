@@ -1308,3 +1308,42 @@ Next:
 - Continue endpoint-level negative-path coverage for the next critical operational document action, avoiding duplicate centralized permission matrix coverage.
 - Backdated Stock Movement ordering/valuation, batch re-receipt, batch adjustment allocation, and posted transaction reversal remain BLOCKED pending Owner decisions.
 - No local worktree or local test execution was available; GitHub Actions provide the verification evidence.
+
+
+## Progress update — Surat Jalan lifecycle permission regression (2026-12-09)
+
+Status: IN_PROGRESS — endpoint-level STAFF denial regression added; CI verification is running.
+
+Root cause / gap:
+- The role matrix grants STAFF only `delivery.view` and `delivery.create`, while submit, deliver, and draft cancellation are intentionally reserved for ADMIN/OWNER.
+- Existing Delivery Order feature coverage exercised lifecycle and cancellation state rules, but did not explicitly verify that STAFF is denied by all three HTTP actions and that no document/custody state changes occur.
+
+Change:
+- Extended `backend/tests/Feature/Api/V1/DeliveryOrderApiTest.php` with `test_staff_cannot_submit_deliver_or_cancel_delivery_orders`.
+- STAFF attempts submit on DRAFT, deliver on SUBMITTED, and cancel on DRAFT; each must return HTTP 403.
+- Asserts all three document statuses remain unchanged and no custody ledger row is created for the denied delivery attempt.
+- No controller, role grant, or business lifecycle rule changed.
+
+Commit:
+- `1994b29f3cf73a1b2938c42f9a4e9b5a4bdf98ab` — `test(permissions): cover staff delivery order lifecycle denial`.
+
+CI:
+- Sentanu Jaya CI run `48294873572`: PENDING at documentation time.
+- PHP & PostgreSQL Tests run `48294873576`: QUEUED at documentation time.
+- Browser E2E run `48294873583`: PENDING at documentation time.
+- Do not mark DONE until all relevant workflows complete successfully. No local worktree or local PHPUnit run was available.
+
+Current task status:
+- DONE — inventory duplicate-posting regression; all CI workflows PASS.
+- DONE — Customer PO activate/cancel/close STAFF denial; all CI workflows PASS.
+- IN_PROGRESS — Surat Jalan submit/deliver/draft-cancel STAFF denial.
+- BLOCKED — Stock Movement backdating chronology/valuation, batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal pending Owner policy decisions.
+- IN_PROGRESS — Master Data XLSX interoperability and transactional import/export; Excel/LibreOffice interoperability and Owner UAT outstanding.
+- BLOCKED — numeric-cell formatting decision and Master Data blank-after-save reproduction.
+- TODO — remaining endpoint-specific role/action permission regression and browser navigation checks.
+- TODO — English UI consistency and database-resident ERP article translation after content export.
+- TODO — realistic end-to-end business UAT, document template/print review, and production readiness.
+
+Safeguards:
+- No tax, PPh, PPN, payment, stock valuation, or business workflow rules changed.
+- No branch switch, merge, deployment, or destructive Git operation.
