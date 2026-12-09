@@ -1312,7 +1312,7 @@ Next:
 
 ## Progress update — Surat Jalan lifecycle permission regression (2026-12-09)
 
-Status: IN_PROGRESS — endpoint-level STAFF denial regression added; CI verification is running.
+Status: DONE — endpoint-level STAFF denial regression added and all three CI workflows passed.
 
 Root cause / gap:
 - The role matrix grants STAFF only `delivery.view` and `delivery.create`, while submit, deliver, and draft cancellation are intentionally reserved for ADMIN/OWNER.
@@ -1328,15 +1328,15 @@ Commit:
 - `1994b29f3cf73a1b2938c42f9a4e9b5a4bdf98ab` — `test(permissions): cover staff delivery order lifecycle denial`.
 
 CI:
-- Sentanu Jaya CI run `48294873572`: PENDING at documentation time.
-- PHP & PostgreSQL Tests run `48294873576`: QUEUED at documentation time.
-- Browser E2E run `48294873583`: PENDING at documentation time.
-- Do not mark DONE until all relevant workflows complete successfully. No local worktree or local PHPUnit run was available.
+- Sentanu Jaya CI run `48294873572`: PASS.
+- PHP & PostgreSQL Tests run `48294873576`: PASS.
+- Browser E2E run `48294873583`: PASS.
+- No local worktree or local PHPUnit run was available; GitHub Actions are the verification evidence.
 
 Current task status:
 - DONE — inventory duplicate-posting regression; all CI workflows PASS.
 - DONE — Customer PO activate/cancel/close STAFF denial; all CI workflows PASS.
-- IN_PROGRESS — Surat Jalan submit/deliver/draft-cancel STAFF denial.
+- DONE — Surat Jalan submit/deliver/draft-cancel STAFF denial; all three CI workflows PASS.
 - BLOCKED — Stock Movement backdating chronology/valuation, batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal pending Owner policy decisions.
 - IN_PROGRESS — Master Data XLSX interoperability and transactional import/export; Excel/LibreOffice interoperability and Owner UAT outstanding.
 - BLOCKED — numeric-cell formatting decision and Master Data blank-after-save reproduction.
@@ -1347,3 +1347,20 @@ Current task status:
 Safeguards:
 - No tax, PPh, PPN, payment, stock valuation, or business workflow rules changed.
 - No branch switch, merge, deployment, or destructive Git operation.
+
+
+## Verification update — Surat Jalan lifecycle permissions (2026-12-09)
+
+The STAFF lifecycle denial regression is verified:
+- Code commit: `1994b29f3cf73a1b2938c42f9a4e9b5a4bdf98ab`.
+- Sentanu Jaya CI run `48294873572`: PASS.
+- PHP & PostgreSQL Tests run `48294873576`: PASS.
+- Browser E2E run `48294873583`: PASS.
+- Test covers HTTP 403 for submit, deliver, and draft cancellation; document statuses remain unchanged and denied delivery creates no custody ledger row.
+- No production code, role grants, or business workflow rules changed.
+
+Next task:
+- Continue targeted endpoint permission regression on the next high-impact operational action, first checking existing routes, policies, and tests to avoid duplicate coverage.
+- Keep inventory backdating/valuation, batch re-receipt, stock adjustment allocation, and posted transaction reversal BLOCKED pending Owner decisions.
+- Master Data interoperability/UAT, UI consistency, full business UAT, print review, and production readiness remain open.
+- No local worktree or local test execution was available; GitHub Actions provide verification.
