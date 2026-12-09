@@ -1251,3 +1251,42 @@ Next task selection:
 - Keep the backdated Stock Movement ordering/snapshot issue BLOCKED until Owner approves posting-order versus effective-date ledger semantics and historical OUT valuation behavior.
 - Master Data XLSX interoperability and business UAT remain BLOCKED pending actual Excel/LibreOffice and Owner validation.
 - No production business, inventory valuation, tax, PPh, PPN, or payment rules were changed. No branch switch, merge, or deployment.
+
+
+## Progress update — Customer PO action permission regression (2026-12-09)
+
+Status: IN_PROGRESS — added endpoint-level negative-path coverage; CI verification is running.
+
+Root cause / coverage gap:
+- The centralized `User::hasPermission()` matrix already states STAFF cannot activate, cancel, or close Customer POs.
+- The controller methods enforce `po.activate`, `po.cancel`, and `po.close` respectively, but the existing test suite did not have a dedicated Customer PO action permission test. The permission matrix unit test alone did not prove the HTTP endpoints reject unauthorized actions or preserve document state.
+
+Change:
+- Added `backend/tests/Feature/Api/V1/CustomerPoPermissionTest.php`.
+- The test creates DRAFT and OPEN Customer POs, attempts all three actions as STAFF, expects HTTP 403 for each, and verifies each PO status remains unchanged.
+- No controller, role grant, or business workflow behavior was changed.
+
+Commit:
+- `df14ba9bfd64afd18e9d9ea2c6d6df45e2099c1b` — `test(permissions): cover staff customer PO action denial`.
+
+Verification:
+- Sentanu Jaya CI run `48284823318`: IN_PROGRESS at documentation time.
+- Other workflows for this commit have not yet been confirmed.
+- No local worktree or local PHPUnit execution was available; use GitHub Actions results before marking this regression DONE.
+
+Task status:
+- DONE — stock duplicate-posting regression coverage; all three CI workflows passed for code commit `4e5338cad1a868c28177eb43eac57dae4ff9ad41`.
+- IN_PROGRESS — endpoint-level Customer PO action permission denial coverage for STAFF.
+- BLOCKED — Stock Movement backdating chronology and valuation policy pending Owner approval.
+- BLOCKED — batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal policy.
+- IN_PROGRESS — Master Data XLSX/transactional import-export verification; Excel/LibreOffice interoperability and Owner UAT remain outstanding.
+- BLOCKED — numeric-cell formatting decision and Master Data blank-after-save reproduction.
+- TODO — remaining browser navigation and endpoint-specific role/action permission regression.
+- TODO — full English UI consistency and database-resident ERP article translation after source export.
+- TODO — realistic end-to-end business UAT and Owner review of document templates/print output.
+- TODO — production readiness and Owner sign-off.
+
+Safeguards:
+- No tax, PPh, PPN, payment, inventory valuation, or other business rules changed.
+- No branch switch, merge, deployment, or destructive Git operation.
+- Continue only on `feat/sidebar-collapse-navigation-new`.
