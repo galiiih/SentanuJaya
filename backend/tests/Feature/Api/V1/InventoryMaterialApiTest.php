@@ -50,7 +50,7 @@ class InventoryMaterialApiTest extends TestCase
             'stock_uom_id' => $uom->id,
         ]);
 
-        $receipt = \\App\\Models\\MaterialReceipt::create([
+        $receipt = \App\Models\MaterialReceipt::create([
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
             'receipt_number' => 'MR-PERM-INV-001',
@@ -65,7 +65,7 @@ class InventoryMaterialApiTest extends TestCase
             'subtotal' => 5000,
         ]);
 
-        $usage = \\App\\Models\\MaterialUsage::create([
+        $usage = \App\Models\MaterialUsage::create([
             'company_id' => $company->id,
             'warehouse_id' => $warehouse->id,
             'usage_number' => 'MU-PERM-INV-001',
