@@ -1448,3 +1448,28 @@ Fix:
 
 Related verification:
 - Customer Acceptance commit `31d5bc0a064d9348bf5e7ee00f0269be0a887517` had Sentanu Jaya CI and PHP & PostgreSQL Tests passing, but its Browser E2E run was cancelled when the newer commit superseded it. The newer commit's Browser E2E must pass before Acceptance can be marked DONE.
+
+
+## Correction — Duplicate material inventory permission test (2026-12-09)
+
+Status: IN_PROGRESS — redundant test removed; verify the existing comprehensive regression test on the updated branch before closing the permission milestone.
+
+Root cause:
+- CI for code commit `d462d18de7be10f394bf7a26d3033144790a019e` failed in the newly added test because its manually created Material Receipt omitted required `supplier_id` (PostgreSQL NOT NULL constraint).
+- Further review found an earlier test, `test_staff_can_view_material_receipt_and_usage_but_cannot_create_post_or_cancel`, already covers STAFF list/detail access, create/post/cancel denial for both document types, unchanged DRAFT statuses, and no stock movement. The additional test duplicated this coverage.
+
+Resolution:
+- Removed only the redundant test method from `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php` rather than adding another fixture or changing production behavior.
+- Existing comprehensive permission test and all inventory business tests were retained unchanged.
+- Cleanup commit: `02e666505b47a131fb94800118a03e772ca038e2` — `test(inventory): remove duplicate staff permission coverage`.
+- No controller, permission grant, inventory service, database schema, stock valuation, or business rule changed.
+
+Verification:
+- The prior CI run for `d462d18de7be10f394bf7a26d3033144790a019e` failed only at the redundant test fixture; frontend build/lint and Browser E2E passed.
+- Re-run Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E for cleanup commit `02e666505b47a131fb94800118a03e772ca038e2` before marking this milestone DONE.
+- Customer Acceptance lifecycle permission coverage is included in the same branch history; keep its milestone IN_PROGRESS until all three workflows pass on the new commit.
+
+Next:
+- Confirm all three workflows pass for the cleanup commit.
+- Then close the duplicate material-permission task and Customer Acceptance permission task only if the existing tests are included and all checks pass.
+- Continue with the next missing endpoint-level permission boundary after inspecting existing tests first; do not duplicate coverage.
