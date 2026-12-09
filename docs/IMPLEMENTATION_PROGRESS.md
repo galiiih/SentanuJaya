@@ -1255,7 +1255,7 @@ Next task selection:
 
 ## Progress update — Customer PO action permission regression (2026-12-09)
 
-Status: IN_PROGRESS — added endpoint-level negative-path coverage; CI verification is running.
+Status: DONE — endpoint-level negative-path coverage added; all three CI workflows passed.
 
 Root cause / coverage gap:
 - The centralized `User::hasPermission()` matrix already states STAFF cannot activate, cancel, or close Customer POs.
@@ -1270,13 +1270,14 @@ Commit:
 - `df14ba9bfd64afd18e9d9ea2c6d6df45e2099c1b` — `test(permissions): cover staff customer PO action denial`.
 
 Verification:
-- Sentanu Jaya CI run `48284823318`: IN_PROGRESS at documentation time.
-- Other workflows for this commit have not yet been confirmed.
+- Sentanu Jaya CI run `48284823318`: PASS.
+- PHP & PostgreSQL Tests run `48284823300`: PASS.
+- Browser E2E run `48284823288`: PASS.
 - No local worktree or local PHPUnit execution was available; use GitHub Actions results before marking this regression DONE.
 
 Task status:
 - DONE — stock duplicate-posting regression coverage; all three CI workflows passed for code commit `4e5338cad1a868c28177eb43eac57dae4ff9ad41`.
-- IN_PROGRESS — endpoint-level Customer PO action permission denial coverage for STAFF.
+- DONE — endpoint-level Customer PO action permission denial coverage for STAFF; activate/cancel/close all return HTTP 403 and preserve document state. All three CI workflows PASS.
 - BLOCKED — Stock Movement backdating chronology and valuation policy pending Owner approval.
 - BLOCKED — batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal policy.
 - IN_PROGRESS — Master Data XLSX/transactional import-export verification; Excel/LibreOffice interoperability and Owner UAT remain outstanding.
@@ -1290,3 +1291,20 @@ Safeguards:
 - No tax, PPh, PPN, payment, inventory valuation, or other business rules changed.
 - No branch switch, merge, deployment, or destructive Git operation.
 - Continue only on `feat/sidebar-collapse-navigation-new`.
+
+
+## Verification update — Customer PO action permissions (2026-12-09)
+
+The endpoint-level STAFF denial test is verified:
+- Code commit: `df14ba9bfd64afd18e9d9ea2c6d6df45e2099c1b`.
+- Sentanu Jaya CI run `48284823318`: PASS.
+- PHP & PostgreSQL Tests run `48284823300`: PASS.
+- Browser E2E run `48284823288`: PASS.
+- Test file: `backend/tests/Feature/Api/V1/CustomerPoPermissionTest.php`.
+- The test confirms HTTP 403 for activate, cancel, and close actions and verifies all affected Customer PO statuses remain unchanged.
+- No production code or permission policy changed.
+
+Next:
+- Continue endpoint-level negative-path coverage for the next critical operational document action, avoiding duplicate centralized permission matrix coverage.
+- Backdated Stock Movement ordering/valuation, batch re-receipt, batch adjustment allocation, and posted transaction reversal remain BLOCKED pending Owner decisions.
+- No local worktree or local test execution was available; GitHub Actions provide the verification evidence.
