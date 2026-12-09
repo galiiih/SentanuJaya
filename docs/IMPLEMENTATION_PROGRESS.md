@@ -1547,3 +1547,12 @@ Next:
 - If CI passes, close this browser navigation coverage task and continue to the next reproducible, non-blocked backlog item.
 - If CI fails, inspect the exact failed job/log and correct the root cause before closing.
 - Master Data interoperability/Owner UAT, blank-after-save reproduction, stock policy decisions, full business UAT, document print review, and production readiness remain open or blocked as documented above.
+
+## Correction — STAFF E2E login URL assertion (2026-12-09)
+
+The first CI run for STAFF browser navigation commit `f73d9c86082e95b003b233a59f80ce494d3fd73e` found a lint parse error in the new test helper: the dashboard URL regex was over-escaped (`/\\\\/dashboard$/`) and Oxlint interpreted the remaining characters as invalid regex flags. TypeScript and production build passed; backend PHPUnit passed. This was a test-source syntax issue, not a runtime or permission defect.
+
+Fix:
+- Corrected the assertion to `/\\/dashboard$/` in `frontend/e2e/functional.spec.ts`.
+- Fix commit: `1502e288fb23f59b3f7201d83c112e6c8a01d095` — `fix(e2e): correct staff login URL assertion`.
+- Await CI on the fix commit. The earlier Browser E2E run for the malformed test commit is not used as final verification.
