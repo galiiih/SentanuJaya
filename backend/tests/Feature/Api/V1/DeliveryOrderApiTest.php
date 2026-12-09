@@ -494,4 +494,66 @@ class DeliveryOrderApiTest extends TestCase
         $this->assertNotEquals($n1, $n2);
         $this->assertEquals((int) substr($n1, -4) + 1, (int) substr($n2, -4));
     }
+
+    public function test_staff_cannot_submit_deliver_or_cancel_delivery_orders(): void
+    {
+        $s = $this->seedBase();
+        $staff = $this->makeUser('staff');
+
+        $draftForSubmit = DeliveryOrder::create([
+            'company_id' => $s['company']->id,
+            'branch_id' => $s['branch']->id,
+            'customer_id' => $s['customer']->id,
+            'customer_po_id' => $s['po']->id,
+            'sj_number' => 'SJ-STAFF-SUBMIT',
+            'delivery_date' => '2026-12-01',
+            'status' => DeliveryOrder::STATUS_DRAFT,
+        ]);
+        $draftForCancel = DeliveryOrder::create([
+            'company_id' => $s['company']->id,
+            'branch_id' => $s['branch']->id,
+            'customer_id' => $s['customer']->id,
+            'customer_po_id' => $s['po']->id,
+            'sj_number' => 'SJ-STAFF-CANCEL',
+            'delivery_date' => '2026-12-01',
+            'status' => DeliveryOrder::STATUS_DRAFT,
+        ]);
+        $submittedForDeliver = DeliveryOrder::create([
+            'company_id' => $s['company']->id,
+            'branch_id' => $s['branch']->id,
+            'customer_id' => $s['customer']->id,
+            'customer_po_id' => $s['po']->id,
+            'sj_number' => 'SJ-STAFF-DELIVER',
+            'delivery_date' => '2026-12-01',
+            'status' => DeliveryOrder::STATUS_SUBMITTED,
+        ]);
+
+        $this->actingAs($staff)
+            ->postJson("/api/v1/delivery-orders/{$draftForSubmit->id}/submit")
+            ->assertForbidden();
+        $this->actingAs($staff)
+            ->postJson("/api/v1/delivery-orders/{$submittedForDeliver->id}/deliver")
+            ->assertForbidden();
+        $this->actingAs($staff)
+            ->postJson("/api/v1/delivery-orders/{$draftForCancel->id}/cancel")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $draftForSubmit->id,
+            'status' => DeliveryOrder::STATUS_DRAFT,
+        ]);
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $submittedForDeliver->id,
+            'status' => DeliveryOrder::STATUS_SUBMITTED,
+        ]);
+        $this->assertDatabaseHas('delivery_orders', [
+            'id' => $draftForCancel->id,
+            'status' => DeliveryOrder::STATUS_DRAFT,
+        ]);
+        $this->assertDatabaseMissing('custody_ledger', [
+            'reference_type' => 'DELIVERY_ORDER',
+            'reference_id' => $submittedForDeliver->id,
+        ]);
+    }
+
 }
