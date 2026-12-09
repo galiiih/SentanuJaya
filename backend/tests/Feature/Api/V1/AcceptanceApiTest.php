@@ -86,6 +86,50 @@ class AcceptanceApiTest extends TestCase
         $res->assertStatus(403);
     }
 
+    public function test_staff_cannot_submit_post_or_cancel_customer_acceptance(): void
+    {
+        $s = $this->seedDelivered();
+        $staff = $this->makeUser('staff');
+
+        $draftForSubmit = Acceptance::create([
+            'delivery_order_id' => $s['do']->id,
+            'acceptance_number' => 'ACC-STAFF-SUBMIT-001',
+            'acceptance_date' => '2026-10-04',
+            'status' => Acceptance::STATUS_DRAFT,
+        ]);
+        $draftForCancel = Acceptance::create([
+            'delivery_order_id' => $s['do']->id,
+            'acceptance_number' => 'ACC-STAFF-CANCEL-001',
+            'acceptance_date' => '2026-10-04',
+            'status' => Acceptance::STATUS_DRAFT,
+        ]);
+        $submittedForPost = Acceptance::create([
+            'delivery_order_id' => $s['do']->id,
+            'acceptance_number' => 'ACC-STAFF-POST-001',
+            'acceptance_date' => '2026-10-04',
+            'status' => Acceptance::STATUS_SUBMITTED,
+        ]);
+
+        $this->actingAs($staff)
+            ->postJson("/api/v1/acceptances/{$draftForSubmit->id}/submit")
+            ->assertForbidden();
+        $this->actingAs($staff)
+            ->postJson("/api/v1/acceptances/{$submittedForPost->id}/post")
+            ->assertForbidden();
+        $this->actingAs($staff)
+            ->postJson("/api/v1/acceptances/{$draftForCancel->id}/cancel")
+            ->assertForbidden();
+
+        $this->assertSame(Acceptance::STATUS_DRAFT, $draftForSubmit->fresh()->status);
+        $this->assertSame(Acceptance::STATUS_SUBMITTED, $submittedForPost->fresh()->status);
+        $this->assertSame(Acceptance::STATUS_DRAFT, $draftForCancel->fresh()->status);
+
+        $this->assertDatabaseMissing('custody_ledger', [
+            'reference_type' => 'ACCEPTANCE',
+            'reference_id' => $submittedForPost->id,
+        ]);
+    }
+
     public function test_admin_full_acceptance_lifecycle(): void
     {
         $s = $this->seedDelivered();
