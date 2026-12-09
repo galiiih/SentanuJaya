@@ -1364,3 +1364,42 @@ Next task:
 - Keep inventory backdating/valuation, batch re-receipt, stock adjustment allocation, and posted transaction reversal BLOCKED pending Owner decisions.
 - Master Data interoperability/UAT, UI consistency, full business UAT, print review, and production readiness remain open.
 - No local worktree or local test execution was available; GitHub Actions provide verification.
+
+
+## Progress update — Customer Acceptance lifecycle permission regression (2026-12-09)
+
+Status: IN_PROGRESS — endpoint-level STAFF denial regression added; CI verification pending.
+
+Root cause / coverage gap:
+- STAFF is granted only `acceptance.view`; ADMIN/OWNER hold `acceptance.create`, `acceptance.submit`, and `acceptance.post`.
+- Existing Acceptance API coverage verifies STAFF cannot create an acceptance, but does not verify that STAFF is denied submit, post, and draft cancellation endpoints.
+- The controller gates submit/post with their dedicated permissions and cancellation with `acceptance.create`; this test validates the current intended matrix through HTTP requests, without changing it.
+
+Change:
+- Extended `backend/tests/Feature/Api/V1/AcceptanceApiTest.php` with `test_staff_cannot_submit_post_or_cancel_customer_acceptance`.
+- STAFF attempts submit on DRAFT, post on SUBMITTED, and cancel on DRAFT; each must return HTTP 403.
+- Verifies all statuses remain unchanged and denied posting creates no ACCEPTANCE custody ledger entry.
+- No controller, role grant, custody behavior, or acceptance/invoice business rule changed.
+
+Commit:
+- `31d5bc0a064d9348bf5e7ee00f0269be0a887517` — `test(permissions): cover staff acceptance lifecycle denial`.
+
+CI:
+- Awaiting Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E results for this code commit.
+- Do not mark DONE until all three workflows pass. No local worktree or local PHPUnit execution is available.
+
+Current task status:
+- DONE — inventory duplicate-posting regression; all three CI workflows PASS.
+- DONE — Customer PO activate/cancel/close STAFF denial; all three CI workflows PASS.
+- DONE — Surat Jalan submit/deliver/draft-cancel STAFF denial; all three CI workflows PASS.
+- IN_PROGRESS — Customer Acceptance submit/post/draft-cancel STAFF denial; CI pending.
+- BLOCKED — Stock Movement backdating chronology/valuation, batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal pending Owner policy decisions.
+- IN_PROGRESS — Master Data XLSX interoperability and transactional import/export; Excel/LibreOffice interoperability and Owner UAT outstanding.
+- BLOCKED — numeric-cell formatting decision and Master Data blank-after-save reproduction.
+- TODO — remaining endpoint-specific role/action permission regression and browser navigation checks.
+- TODO — English UI consistency and database-resident ERP article translation after content export.
+- TODO — realistic end-to-end business UAT, document template/print review, and production readiness.
+
+Safeguards:
+- No tax, PPh, PPN, payment, stock valuation, or business workflow rules changed.
+- No branch switch, merge, deployment, or destructive Git operation.
