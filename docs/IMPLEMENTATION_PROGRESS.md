@@ -1185,7 +1185,7 @@ Safeguards:
 
 ## Progress update — Stock Movement ledger integrity (2026-12-09)
 
-Status: IN_PROGRESS — duplicate-posting regression assertions are committed and backend CI is passing; Browser E2E is still running. Chronological balance presentation is confirmed to have a backdating consistency issue and remains blocked pending an approved ledger/valuation policy.
+Status: DONE for duplicate-posting regression coverage — all three CI workflows passed. Chronological balance presentation is confirmed to have a backdating consistency issue and remains blocked pending an approved ledger/valuation policy.
 
 Branch:
 - Work remains on `feat/sidebar-collapse-navigation-new`.
@@ -1201,7 +1201,7 @@ Duplicate posting coverage:
 CI verification for code commit `4e5338cad1a868c28177eb43eac57dae4ff9ad41`:
 - Sentanu Jaya CI run `48230506267`: PASS (Backend PHPUnit; frontend TypeScript/build and lint).
 - PHP & PostgreSQL Tests run `48230506262`: PASS.
-- Browser E2E run `48230506265`: IN_PROGRESS at documentation time. The workflow completed backend integration, frontend TypeScript/build, and Playwright Chromium installation; Surat Jalan/Invoice print browser tests were running. Do not treat the full Browser E2E workflow as passed until it completes.
+- Browser E2E run `48230506265`: PASS — Surat Jalan/Invoice print tests, login intro tests, and full browser E2E suite all completed successfully.
 - No local worktree or local PHPUnit execution was available; GitHub Actions are the verification evidence.
 
 Confirmed chronological balance issue:
@@ -1215,7 +1215,7 @@ Task list:
 1. DONE — batch-tracked Material Usage requires a selected batch and validates ownership, ACTIVE status, and sufficient batch balance.
 2. DONE — batch-tracked Material Receipt requires a batch number before posting; invalid posting does not mutate stock, batch, or movement rows.
 3. DONE — draft-only receipt/usage cancellation regression coverage; posted receipt cancellation is rejected without ledger mutation.
-4. IN_PROGRESS — strengthen duplicate posting protection assertions for Material Receipt and Material Usage; implementation is committed and backend CI passed, full Browser E2E still running.
+4. DONE — duplicate posting protection assertions for Material Receipt and Material Usage; repeated POST returns HTTP 422 without changing stock/average cost or creating duplicate movements. Sentanu CI, PHP/PostgreSQL, and Browser E2E all PASS.
 5. BLOCKED — approve the Stock Movement chronology and valuation policy for backdated receipt/usage dates before changing ledger ordering or balances.
 6. BLOCKED — define same-lot re-receipt semantics for EXHAUSTED/EXPIRED batches, expiry conflicts, and changed costs.
 7. BLOCKED — define batch-level stock adjustment IN/OUT allocation.
@@ -1233,3 +1233,21 @@ Safeguards:
 - No inventory business, cost, tax, PPh, PPN, or payment rules changed.
 - No branch switch, merge, deployment, or destructive Git operation.
 - Browser E2E was not cancelled or rerun by this documentation update (`[skip ci]`).
+
+
+## Verification update — Inventory duplicate posting (2026-12-09)
+
+Status: DONE — duplicate-posting regression coverage is fully verified on the existing branch.
+
+Final verification for code commit `4e5338cad1a868c28177eb43eac57dae4ff9ad41`:
+- Sentanu Jaya CI run `48230506267`: PASS.
+- PHP & PostgreSQL Tests run `48230506262`: PASS.
+- Browser E2E run `48230506265`: PASS. Job `148052843214` completed all 35 reported steps successfully, including Surat Jalan/Invoice print browser tests, login intro tests, and the full browser E2E suite.
+- Branch head at verification: `ad66ce9ab230a1b97d827a4447f66d94c1e402bb` (`docs: record stock movement ledger integrity review [skip ci]`), whose parent is the verified code commit.
+- No local worktree or local test execution was available; GitHub Actions are the verification evidence.
+
+Next task selection:
+- Continue with targeted browser/API permission regression coverage from the existing backlog. Start by identifying an existing, high-impact business action with a clear role boundary and missing negative-path test; do not duplicate the centralized permission matrix tests already completed.
+- Keep the backdated Stock Movement ordering/snapshot issue BLOCKED until Owner approves posting-order versus effective-date ledger semantics and historical OUT valuation behavior.
+- Master Data XLSX interoperability and business UAT remain BLOCKED pending actual Excel/LibreOffice and Owner validation.
+- No production business, inventory valuation, tax, PPh, PPN, or payment rules were changed. No branch switch, merge, or deployment.
