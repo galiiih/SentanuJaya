@@ -1522,3 +1522,28 @@ Next actionable work:
 Verification limitations:
 - No local worktree or local test execution was available; GitHub Actions results above are the verification evidence.
 - No branch switch, merge, deployment, or destructive Git operation was performed.
+
+## Progress update — STAFF browser navigation authorization (2026-12-09)
+
+Status: IN_PROGRESS — targeted browser regression test added; CI verification pending.
+
+Coverage gap:
+- Existing E2E verified ADMIN desktop/mobile navigation and sidebar collapse behavior, but did not log in as the dedicated BrowserE2ESeeder STAFF account to verify role-filtered navigation and direct-route denial together.
+- Backend permission tests already cover API authorization; this browser test protects the frontend route guard and sidebar visibility without changing permission grants.
+
+Change:
+- Added `loginAsStaff()` using the dedicated `agus@sentanu.local` account seeded by `BrowserE2ESeeder` (factory password: `password`).
+- Added E2E assertions that STAFF sees allowed operational links, does not see invoice/payment/report/template/user-management links, and is redirected to `/403` when directly opening `/users`.
+- No production code, permission matrix, or business behavior changed.
+
+Commit:
+- `f73d9c86082e95b003b233a59f80ce494d3fd73e` — `test(e2e): cover staff navigation and direct route permissions`.
+
+Verification:
+- Awaiting Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E for this commit.
+- No local worktree or local Playwright execution is available. Do not mark DONE until the browser workflow passes.
+
+Next:
+- If CI passes, close this browser navigation coverage task and continue to the next reproducible, non-blocked backlog item.
+- If CI fails, inspect the exact failed job/log and correct the root cause before closing.
+- Master Data interoperability/Owner UAT, blank-after-save reproduction, stock policy decisions, full business UAT, document print review, and production readiness remain open or blocked as documented above.
