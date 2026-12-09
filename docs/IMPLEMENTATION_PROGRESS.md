@@ -1492,3 +1492,33 @@ Additional targeted review (no code changes):
 Current status:
 - IN_PROGRESS — final Browser E2E for cleanup commit `02e666505b47a131fb94800118a03e772ca038e2` remains outstanding.
 - TODO — resume next backlog item only after this verification closes; prioritize actual reproducible browser/navigation defects rather than adding duplicate permission tests.
+
+## Final verification — inventory / acceptance permission regressions (2026-12-09)
+
+Status: DONE — all required CI workflows completed successfully for cleanup commit `02e666505b47a131fb94800118a03e772ca038e2`.
+
+Verified:
+- Sentanu Jaya CI run `48342766640`: PASS.
+- PHP & PostgreSQL Tests run `48342766496`: PASS.
+- Browser E2E run `48342766717`: PASS (completed 2026-12-09 16:20:59 UTC).
+- The retained Material Receipt/Usage test confirms STAFF can read but cannot create, post, or cancel either document; no stock movement is created.
+- Customer Acceptance lifecycle tests confirm STAFF cannot submit, post, or cancel; denied operations preserve document states and create no ACCEPTANCE custody ledger entry.
+- No production code, role grants, inventory valuation, custody behavior, tax, payment, or business workflow rules were changed.
+
+Completed permission milestones:
+- DONE — Customer Acceptance submit/post/draft-cancel STAFF denial.
+- DONE — Material Receipt/Usage STAFF read-only boundary and mutation denial.
+- DONE — Customer Return and Work Order permission boundaries were already covered; no duplicate tests added.
+- DONE — Goods Receipt's intentionally broader STAFF draft permissions remain protected by existing tests.
+
+Next actionable work:
+- TODO — inspect the existing responsive sidebar/navigation implementation and browser E2E coverage for role-based visibility, collapsed/expanded state, mobile navigation, and direct-route authorization. Add tests or code only for a demonstrated gap; preserve current navigation design and permission matrix.
+- BLOCKED — Master Data XLSX interoperability and Owner UAT; requires real Microsoft Excel/LibreOffice round-trip and Owner validation.
+- BLOCKED — Master Data blank-after-save; requires the exact entity/action sequence and browser console/network error to reproduce.
+- BLOCKED — Stock Movement backdating chronology/valuation, batch re-receipt, batch-level stock adjustment allocation, and posted receipt/usage reversal pending Owner policy decisions.
+- TODO — remaining UI language consistency and translation of database-resident articles after a content export.
+- TODO — realistic end-to-end business UAT, document template/print review, and production readiness.
+
+Verification limitations:
+- No local worktree or local test execution was available; GitHub Actions results above are the verification evidence.
+- No branch switch, merge, deployment, or destructive Git operation was performed.
