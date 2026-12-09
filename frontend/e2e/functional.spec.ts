@@ -23,6 +23,25 @@ async function login(page: Page) {
 }
 
 
+async function loginAsStaff(page: Page) {
+  await page.goto('/login');
+  await page.locator('#login-email').fill('agus@sentanu.local');
+  await page.locator('#login-password').fill('password');
+  const loginResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/v1/auth/login') && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Login' }).click();
+  const loginResponse = await loginResponsePromise;
+  if (!loginResponse.ok()) {
+    const responseBody = await loginResponse.text();
+    const visibleError = await page.locator('.auth-card').innerText().catch(() => '');
+    throw new Error(`STAFF login API failed with HTTP ${loginResponse.status()}: ${responseBody}. UI: ${visibleError}`);
+  }
+  await expect(page).toHaveURL(/\\/dashboard$/, { timeout: 15000 });
+  await expect(page.getByRole('heading', { name: /Dashboard/i }).first()).toBeVisible({ timeout: 10000 });
+}
+
+
 async function searchMasterRow(page: Page, code: string) {
   // CRUD assertions should wait for the uniquely keyed row, not drive the
   // controlled DataTable search input while the post-save refresh is rendering.
@@ -64,6 +83,24 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     await page.getByRole('link', { name: /Master Data/i }).first().click();
     await expect(page).toHaveURL(/\/master$/);
     await expect(page.getByText('Master Data & Referensi')).toBeVisible();
+  });
+
+
+  test('STAFF navigation hides restricted modules and direct routes enforce permissions', async ({ page }) => {
+    await loginAsStaff(page);
+
+    const sidebar = page.locator('#main-sidebar-navigation');
+    await expect(sidebar).toBeVisible();
+    for (const path of ['/custody', '/customer-po', '/delivery', '/customer-returns', '/materials', '/master']) {
+      await expect(sidebar.locator(`a.nav-item[href="${path}"]`)).toBeVisible();
+    }
+    for (const path of ['/invoicing', '/payments', '/reports', '/templates', '/users']) {
+      await expect(sidebar.locator(`a.nav-item[href="${path}"]`)).toHaveCount(0);
+    }
+
+    await page.goto('/users');
+    await expect(page).toHaveURL(/\\/403$/);
+    await expect(page.getByRole('heading', { name: /Access denied|Akses Ditolak/i })).toBeVisible();
   });
 
 
