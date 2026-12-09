@@ -1434,3 +1434,17 @@ Verification dependency:
 Safeguards:
 - No production code, permission grants, stock movements, valuation, tax, payment, or business rules changed.
 - Only `feat/sidebar-collapse-navigation-new` is used; no branch switch, merge, deployment, or destructive operation.
+
+
+## Correction — Material inventory permission test syntax (2026-12-09)
+
+The first CI run for inventory permission commit `41d1eeba06fa546dee30c605b0e2b5d25a0c522f` exposed a PHP parse error at line 53 in the newly added test: fully-qualified model namespaces were written with doubled leading namespace separators. Frontend build/lint passed; backend PHPUnit failed before test execution. This is isolated to the new test and does not indicate a production-code regression.
+
+Fix:
+- Corrected the two test model references to valid single-leading-backslash PHP namespaces in `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php`.
+- Fix commit: `d462d18de7be10f394bf7a26d3033144790a019e` — `fix(tests): correct inventory model namespace syntax`.
+- No production source or business behavior changed.
+- Re-run verification is supplied by the workflow triggered from the fix commit; do not close the task until all relevant workflows pass.
+
+Related verification:
+- Customer Acceptance commit `31d5bc0a064d9348bf5e7ee00f0269be0a887517` had Sentanu Jaya CI and PHP & PostgreSQL Tests passing, but its Browser E2E run was cancelled when the newer commit superseded it. The newer commit's Browser E2E must pass before Acceptance can be marked DONE.
