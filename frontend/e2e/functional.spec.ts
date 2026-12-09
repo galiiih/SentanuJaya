@@ -37,7 +37,7 @@ async function loginAsStaff(page: Page) {
     const visibleError = await page.locator('.auth-card').innerText().catch(() => '');
     throw new Error(`STAFF login API failed with HTTP ${loginResponse.status()}: ${responseBody}. UI: ${visibleError}`);
   }
-  await expect(page).toHaveURL(/\\/dashboard$/, { timeout: 15000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
   await expect(page.getByRole('heading', { name: /Dashboard/i }).first()).toBeVisible({ timeout: 10000 });
 }
 
