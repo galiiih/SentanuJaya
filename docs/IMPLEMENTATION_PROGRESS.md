@@ -1403,3 +1403,34 @@ Current task status:
 Safeguards:
 - No tax, PPh, PPN, payment, stock valuation, or business workflow rules changed.
 - No branch switch, merge, deployment, or destructive Git operation.
+
+
+## Progress update — Material inventory mutation permissions (2026-12-09)
+
+Status: IN_PROGRESS — STAFF read-only and mutation-denial regression added; CI pending.
+
+Root cause / coverage gap:
+- STAFF has `master.view` but not `master.manage`.
+- MaterialReceiptController and MaterialUsageController explicitly require `master.view` for read endpoints and `master.manage` for create/post/cancel.
+- Existing inventory tests verify stock posting and business validations, but did not comprehensively verify STAFF's read-only boundary across both material receipt and usage endpoints.
+
+Change:
+- Added `test_staff_can_view_material_receipts_and_usages_but_cannot_create_post_or_cancel` to `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php`.
+- Verifies STAFF can list and view both document types.
+- Verifies STAFF receives HTTP 403 for create, post, and cancel on both document types.
+- Verifies both drafts remain DRAFT and no stock or stock movement is created.
+- Test-only change; no controller, role matrix, inventory service, valuation, or stock behavior changed.
+
+Commit:
+- `41d1eeba06fa546dee30c605b0e2b5d25a0c522f` — `test(permissions): protect material inventory mutations from staff`.
+
+CI:
+- Awaiting Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E.
+- Do not mark DONE until all relevant workflows pass. No local worktree or local PHPUnit execution is available.
+
+Verification dependency:
+- Customer Acceptance permission test commit `31d5bc0a064d9348bf5e7ee00f0269be0a887517`: Sentanu Jaya CI and PHP & PostgreSQL Tests PASS; Browser E2E run `48334086281` remains IN_PROGRESS at this update. Keep Acceptance milestone IN_PROGRESS until Browser E2E completes successfully.
+
+Safeguards:
+- No production code, permission grants, stock movements, valuation, tax, payment, or business rules changed.
+- Only `feat/sidebar-collapse-navigation-new` is used; no branch switch, merge, deployment, or destructive operation.
