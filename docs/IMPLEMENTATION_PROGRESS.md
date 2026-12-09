@@ -1,7 +1,7 @@
 # Implementation Progress — Sentanu Jaya ERP
 
 Branch: `feat/sidebar-collapse-navigation-new`
-Latest progress commit: `f15bfe29ac9a5b4ba0fce286e1c1d96ab95002d5`
+Latest verified code commit under current work: `4e5338cad1a868c28177eb43eac57dae4ff9ad41`
 No new branch was created.
 
 ## Recent completed work
@@ -1181,3 +1181,55 @@ Safeguards:
 - No tax, PPh, PPN, payment, or other business rules changed.
 - No branch switch, merge, or deployment.
 - Continue only on `feat/sidebar-collapse-navigation-new`.
+
+
+## Progress update — Stock Movement ledger integrity (2026-12-09)
+
+Status: IN_PROGRESS — duplicate-posting regression assertions are committed and backend CI is passing; Browser E2E is still running. Chronological balance presentation is confirmed to have a backdating consistency issue and remains blocked pending an approved ledger/valuation policy.
+
+Branch:
+- Work remains on `feat/sidebar-collapse-navigation-new`.
+- Code commit: `4e5338cad1a868c28177eb43eac57dae4ff9ad41` — `test(inventory): verify duplicate posting cannot mutate stock`.
+
+Duplicate posting coverage:
+- Existing service behavior locks Material Receipt / Material Usage rows and permits posting only while status is DRAFT.
+- Extended `backend/tests/Feature/Api/V1/InventoryMaterialApiTest.php`:
+  - Re-posting a POSTED Material Receipt must return HTTP 422, leave stock quantity and average cost unchanged, and retain exactly one MATERIAL_RECEIPT movement for the document.
+  - Re-posting a POSTED Material Usage must return HTTP 422, leave stock quantity unchanged, and retain exactly one MATERIAL_USAGE movement for the document.
+- This adds regression assertions; no production posting behavior or business rule was changed.
+
+CI verification for code commit `4e5338cad1a868c28177eb43eac57dae4ff9ad41`:
+- Sentanu Jaya CI run `48230506267`: PASS (Backend PHPUnit; frontend TypeScript/build and lint).
+- PHP & PostgreSQL Tests run `48230506262`: PASS.
+- Browser E2E run `48230506265`: IN_PROGRESS at documentation time. The workflow completed backend integration, frontend TypeScript/build, and Playwright Chromium installation; Surat Jalan/Invoice print browser tests were running. Do not treat the full Browser E2E workflow as passed until it completes.
+- No local worktree or local PHPUnit execution was available; GitHub Actions are the verification evidence.
+
+Confirmed chronological balance issue:
+- `StockController::movements()` orders rows by `movement_date` descending, then `created_at` descending.
+- `InventoryService::postMaterialReceipt()` and `postMaterialUsage()` store `balance_qty_after` / `balance_value_after` at posting time after locking and updating the current stock row.
+- `MaterialReceiptController` validates `receipt_date` only as `required|date`; `MaterialUsageController` similarly validates `usage_date` only as `required|date`. Neither rejects a past date.
+- Therefore a later-posted backdated movement can appear earlier in the movement-date-sorted list while carrying a snapshot created after a later-dated movement. This is a confirmed ordering/snapshot mismatch when backdated postings occur.
+- No production fix was applied. Choosing an effective-date running balance requires defining how historical OUT valuation and average-cost balances are recalculated; changing to posting-order presentation changes ledger ordering semantics. Both choices require an explicit Owner-approved policy. Do not silently block backdated documents or rewrite cost history.
+
+Task list:
+1. DONE — batch-tracked Material Usage requires a selected batch and validates ownership, ACTIVE status, and sufficient batch balance.
+2. DONE — batch-tracked Material Receipt requires a batch number before posting; invalid posting does not mutate stock, batch, or movement rows.
+3. DONE — draft-only receipt/usage cancellation regression coverage; posted receipt cancellation is rejected without ledger mutation.
+4. IN_PROGRESS — strengthen duplicate posting protection assertions for Material Receipt and Material Usage; implementation is committed and backend CI passed, full Browser E2E still running.
+5. BLOCKED — approve the Stock Movement chronology and valuation policy for backdated receipt/usage dates before changing ledger ordering or balances.
+6. BLOCKED — define same-lot re-receipt semantics for EXHAUSTED/EXPIRED batches, expiry conflicts, and changed costs.
+7. BLOCKED — define batch-level stock adjustment IN/OUT allocation.
+8. BLOCKED — define posted receipt/usage reversal semantics, including batch restoration, cost valuation, duplicate reversal prevention, and period/date handling.
+9. IN_PROGRESS — Master Data bulk import/export: native XLSX and transactional batch import exist; Excel/LibreOffice interoperability and Owner UAT remain outstanding.
+10. BLOCKED — numeric-cell formatting requires Owner decision.
+11. BLOCKED — Master Data blank-after-save needs a reproducible entity/action sequence or browser console error.
+12. TODO — complete English UI consistency and translate database-resident ERP articles after receiving actual content export.
+13. TODO — complete realistic Customer PO → customer-owned goods → production → QC → Surat Jalan → Invoice → Payment UAT.
+14. TODO — complete remaining browser navigation and endpoint-specific role/action permission regression.
+15. TODO — verify business document templates and print output using business data and obtain Owner review.
+16. TODO — production readiness: VPS/environment/secrets, storage, queues, logs, monitoring, backup/restore, opening data, training, and Owner sign-off.
+
+Safeguards:
+- No inventory business, cost, tax, PPh, PPN, or payment rules changed.
+- No branch switch, merge, deployment, or destructive Git operation.
+- Browser E2E was not cancelled or rerun by this documentation update (`[skip ci]`).
