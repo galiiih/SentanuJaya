@@ -1473,3 +1473,22 @@ Next:
 - Confirm all three workflows pass for the cleanup commit.
 - Then close the duplicate material-permission task and Customer Acceptance permission task only if the existing tests are included and all checks pass.
 - Continue with the next missing endpoint-level permission boundary after inspecting existing tests first; do not duplicate coverage.
+
+
+## Verification and permission-scope review — inventory / acceptance (2026-12-09)
+
+Updated verification for cleanup commit `02e666505b47a131fb94800118a03e772ca038e2`:
+- Sentanu Jaya CI run `48342766640`: PASS.
+- PHP & PostgreSQL Tests run `48342766496`: PASS. The retained existing STAFF read-only/mutation-denial test for Material Receipt and Material Usage is included in this successful backend suite.
+- Browser E2E run `48342766717`: still reports IN_PROGRESS on the same commit at the latest check. Do not mark the combined milestone fully DONE until it completes successfully.
+
+Additional targeted review (no code changes):
+- Customer Return already has STAFF list/detail allowed and create/post/cancel denied coverage, including unchanged DRAFT state and no custody ledger entry.
+- Work Order already has STAFF list/detail allowed and create/post/stage movement/QC denied coverage, with no production activity persisted.
+- Goods Receipt intentionally allows STAFF to create/update/cancel DRAFT receipts while ADMIN/OWNER alone can submit/post; this behavior is already covered by dedicated tests. Do not tighten these permissions without an approved requirement.
+- Invoice/Payment, Customer PO, Surat Jalan, and Customer Acceptance endpoint permission tests were also reviewed; avoid duplicate coverage.
+- No permission policy or production behavior was changed during this review.
+
+Current status:
+- IN_PROGRESS — final Browser E2E for cleanup commit `02e666505b47a131fb94800118a03e772ca038e2` remains outstanding.
+- TODO — resume next backlog item only after this verification closes; prioritize actual reproducible browser/navigation defects rather than adding duplicate permission tests.
