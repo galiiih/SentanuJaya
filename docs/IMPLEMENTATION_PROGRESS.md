@@ -1594,3 +1594,29 @@ Commits:
 Next:
 - Continue with the next non-blocked backlog item. Prioritize UI language consistency and reproducible defects; do not change blocked stock policies or business/tax/payment rules without Owner approval.
 - Keep Master Data XLSX interoperability/Owner UAT, blank-after-save reproduction, realistic business UAT, document print review, and production readiness open as previously documented.
+
+
+## Progress update — language switcher browser regression (2026-12-10)
+
+Status: IN_PROGRESS — locale switching and persistence browser coverage added; CI verification pending.
+
+Coverage gap:
+- The ERP exposes Indonesian/English switching and persists the selected locale in localStorage, but the browser suite did not verify that navigation labels update immediately or that the selected language survives a full reload.
+- This is a focused regression test, not a claim that every page's translations have completed an end-to-end language audit.
+
+Change:
+- Added a browser test that logs in, verifies Indonesian navigation, switches to English and verifies translated navigation, reloads to verify English persistence, switches back to Indonesian, and reloads to verify Indonesian persistence.
+- Corrected the new test's dashboard URL assertion before verification.
+- No application runtime code, translation content, permissions, or business rules changed.
+
+Commits:
+- `ea6f45c897ae1166b414d431767dbae948950ad1` — initial locale switcher/persistence E2E test.
+- `944fe17f7f3674f37da88912b29d030dcbaabe4d` — correct dashboard URL regex in the new test.
+
+Verification:
+- Awaiting Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E for the latest test commit.
+- No local worktree or local Playwright execution is available. Do not mark DONE until the browser test passes.
+
+Next:
+- If all checks pass, close this regression test and continue the UI language consistency work by fixing only verified missing/incorrect translations with targeted tests.
+- If a check fails, inspect the failing job/log and correct the root cause before proceeding.
