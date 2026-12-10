@@ -1572,3 +1572,25 @@ Correction:
 - Changed the direct-route assertion to /\\/403$/ in frontend/e2e/functional.spec.ts.
 - Commit: 6cdd516d226a74aeb87c4a8b7c647acd1332a2c0 — fix(e2e): correct staff forbidden route regex.
 - Awaiting all CI workflows on this commit. Keep the STAFF navigation milestone IN_PROGRESS until Browser E2E passes.
+
+## Final verification — STAFF browser navigation authorization (2026-12-10)
+
+Status: DONE — all required CI workflows passed for commit `6cdd516d226a74aeb87c4a8b7c647acd1332a2c0`.
+
+Verified:
+- Sentanu Jaya CI run `48465107365`: PASS.
+- PHP & PostgreSQL Tests run `48465107387`: PASS.
+- Browser E2E run `48465107394`: PASS (completed 2026-12-10 03:56:19 UTC).
+- Browser E2E completed the Surat Jalan/Invoice print checks, login-intro checks, and full browser suite including the new STAFF navigation/direct-route authorization test.
+- STAFF sees the permitted operational navigation links, restricted modules remain hidden, and direct access to `/users` is denied through the frontend route guard.
+- The two earlier regex/lint failures were corrected in the E2E test source; the final commit passed lint and browser execution.
+- No production application code, permission grants, role matrix, or business rules changed.
+
+Commits:
+- `f73d9c86082e95b003b233a59f80ce494d3fd73e` — initial STAFF navigation E2E coverage.
+- `1502e288fb23f59b3f7201d83c112e6c8a01d095` — dashboard URL assertion correction.
+- `6cdd516d226a74aeb87c4a8b7c647acd1332a2c0` — forbidden-route regex correction.
+
+Next:
+- Continue with the next non-blocked backlog item. Prioritize UI language consistency and reproducible defects; do not change blocked stock policies or business/tax/payment rules without Owner approval.
+- Keep Master Data XLSX interoperability/Owner UAT, blank-after-save reproduction, realistic business UAT, document print review, and production readiness open as previously documented.
