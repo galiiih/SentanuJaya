@@ -1620,3 +1620,41 @@ Verification:
 Next:
 - If all checks pass, close this regression test and continue the UI language consistency work by fixing only verified missing/incorrect translations with targeted tests.
 - If a check fails, inspect the failing job/log and correct the root cause before proceeding.
+
+
+## Final verification — language switcher browser regression (2026-12-10)
+
+Status: DONE — all required CI workflows passed for test commit `944fe17f7f3674f37da88912b29d030dcbaabe4d`.
+
+Verified:
+- Browser E2E run `48469773182`: PASS.
+- Sentanu Jaya CI run `48469773223`: PASS.
+- PHP & PostgreSQL Tests run `48469773249`: PASS.
+- The browser test confirms immediate Indonesian/English navigation updates and persistence of both locale choices after a full reload.
+- This closes only the locale-switcher regression; it does not claim that every page has complete translations.
+
+## Progress update — Template Management locale consistency (2026-12-10)
+
+Status: IN_PROGRESS — verified untranslated editor labels corrected and a focused browser regression test added; CI verification pending.
+
+Root cause:
+- `TemplateManagementPage.tsx` already translated its page shell, most form labels, and version dialogs through its local `tr()` helper, but several editor controls bypassed it and remained English/Indonesian regardless of the selected locale.
+- The gaps included the Visual/HTML Editor actions, version action label, HTML source editor heading, source-code label, and isolated live-preview heading.
+
+Changes:
+- Routed those user-facing labels through the existing `tr()` helper without changing editor behavior, template formats, persistence, or permissions.
+- Added a browser E2E test that opens Template Management, switches ID/EN, opens the upload modal, and verifies the corresponding page and upload-form labels in both locales.
+- No backend, API, database, permission, or business-rule changes.
+
+Commits:
+- `c59b5fb7eccdfe5b63af1a33de4a29c53ec3e371` — translate Template Management editor controls.
+- `743640ae16a7cfac53a628d6085b77af72b37a52` — translate HTML editor modal headings.
+- `fba010180caedbb01842667f9c832c93f63dbb0e` — add Template Management locale E2E coverage.
+
+Verification:
+- Awaiting Sentanu Jaya CI, PHP & PostgreSQL Tests, and Browser E2E for the latest test commit.
+- No local worktree or local test execution is available. Keep this task IN_PROGRESS until the browser test and all required CI checks pass.
+
+Next:
+- If all checks pass, close this targeted Template Management translation regression and continue page-by-page UI language consistency review.
+- Do not mark the entire English UI audit complete; database-resident documentation articles remain blocked pending a content export.
