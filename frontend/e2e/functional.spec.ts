@@ -107,6 +107,27 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
   });
 
 
+  test('template management switches all upload form labels with the selected locale', async ({ page }) => {
+    await login(page);
+    await page.goto('/templates');
+
+    await expect(page.getByRole('heading', { name: 'Manajemen Template & HTML Editor' })).toBeVisible();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Template Management & HTML Editor' })).toBeVisible();
+    await page.getByRole('button', { name: 'Upload / Create Template' }).click();
+    await expect(page.getByRole('heading', { name: 'Upload / Create New Template' })).toBeVisible();
+    await expect(page.getByText('HTML Content (Optional when uploading a file)')).toBeVisible();
+    await expect(page.getByText('Template File (Optional)')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'ID', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Manajemen Template & HTML Editor' })).toBeVisible();
+    await page.getByRole('button', { name: 'Unggah / Buat Template' }).click();
+    await expect(page.getByRole('heading', { name: 'Unggah / Buat Template Baru' })).toBeVisible();
+    await expect(page.getByText('Konten HTML (Opsional jika unggah file)')).toBeVisible();
+    await expect(page.getByText('File Template (Opsional)')).toBeVisible();
+  });
+
   test('STAFF navigation hides restricted modules and direct routes enforce permissions', async ({ page }) => {
     await loginAsStaff(page);
 
