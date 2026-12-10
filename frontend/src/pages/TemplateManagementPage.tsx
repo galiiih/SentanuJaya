@@ -386,7 +386,7 @@ export default function TemplateManagementPage() {
           <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">HTML Source Editor: {editingTemplate.name}</h2>
+                <h2 className="text-lg font-bold text-slate-900">{tr('Editor Sumber HTML:', 'HTML Source Editor:')} {editingTemplate.name}</h2>
                 <p className="text-xs text-slate-600">{tr('Versi saat ini:', 'Current version:')} v{editingTemplate.version} | Format: HTML</p>
               </div>
               <button
@@ -421,7 +421,7 @@ export default function TemplateManagementPage() {
 
               {/* Secure Sandboxed iframe preview pane (sandbox="allow-scripts" without allow-same-origin) */}
               <div className="flex flex-col p-4 space-y-3 bg-slate-100">
-                <span className="text-xs font-semibold text-slate-600">{tr('Live Sandboxed Preview (Zero Origin Access)', 'Live Sandboxed Preview (Zero Origin Access)')}</span>
+                <span className="text-xs font-semibold text-slate-600">{tr('Pratinjau Langsung Terisolasi (Tanpa Akses Origin)', 'Live Sandboxed Preview (Zero Origin Access)')}</span>
                 <div className="flex-1 bg-white border border-slate-300 rounded shadow-inner overflow-hidden">
                   <iframe
                     srcDoc={previewHtml}
