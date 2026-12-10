@@ -1556,3 +1556,19 @@ Fix:
 - Corrected the assertion to `/\\/dashboard$/` in `frontend/e2e/functional.spec.ts`.
 - Fix commit: `1502e288fb23f59b3f7201d83c112e6c8a01d095` — `fix(e2e): correct staff login URL assertion`.
 - Await CI on the fix commit. The earlier Browser E2E run for the malformed test commit is not used as final verification.
+## CI follow-up — direct forbidden-route regex correction (2026-12-10)
+
+Status: IN_PROGRESS.
+
+Results for fix commit 1502e288fb23f59b3f7201d83c112e6c8a01d095:
+- PHP & PostgreSQL Tests run 48349275444: PASS.
+- Sentanu Jaya CI run 48349275439: FAIL only at Oxlint due to a second over-escaped regex in the new STAFF direct-route assertion.
+- Browser E2E run 48349275436: FAIL before test execution because the same invalid regex prevented Playwright from loading the spec. The log also reports Chromium install retries; the decisive failure was the test-file SyntaxError and no tests were discovered.
+
+Root cause:
+- The helper dashboard URL regex was corrected, but the separate /403 URL regex remained over-escaped. This is the same test-source escaping issue, not an application permission failure.
+
+Correction:
+- Changed the direct-route assertion to /\\/403$/ in frontend/e2e/functional.spec.ts.
+- Commit: 6cdd516d226a74aeb87c4a8b7c647acd1332a2c0 — fix(e2e): correct staff forbidden route regex.
+- Awaiting all CI workflows on this commit. Keep the STAFF navigation milestone IN_PROGRESS until Browser E2E passes.
