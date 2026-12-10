@@ -97,7 +97,7 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     await expect(sidebar.getByRole('link', { name: 'Custody Barang' })).toHaveCount(0);
 
     await page.reload();
-    await expect(page).toHaveURL(/\\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.locator('#main-sidebar-navigation').getByRole('link', { name: 'Goods Custody' })).toBeVisible();
 
     await page.getByRole('button', { name: 'ID', exact: true }).click();
