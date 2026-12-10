@@ -86,6 +86,27 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
   });
 
 
+  test('language switcher updates navigation and persists the selected locale', async ({ page }) => {
+    await login(page);
+
+    const sidebar = page.locator('#main-sidebar-navigation');
+    await expect(sidebar.getByRole('link', { name: 'Custody Barang' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await expect(sidebar.getByRole('link', { name: 'Goods Custody' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Custody Barang' })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page).toHaveURL(/\\/dashboard$/);
+    await expect(page.locator('#main-sidebar-navigation').getByRole('link', { name: 'Goods Custody' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'ID', exact: true }).click();
+    await expect(sidebar.getByRole('link', { name: 'Custody Barang' })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#main-sidebar-navigation').getByRole('link', { name: 'Custody Barang' })).toBeVisible();
+  });
+
+
   test('STAFF navigation hides restricted modules and direct routes enforce permissions', async ({ page }) => {
     await loginAsStaff(page);
 
