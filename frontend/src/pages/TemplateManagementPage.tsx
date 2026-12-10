@@ -213,13 +213,13 @@ export default function TemplateManagementPage() {
                 onClick={() => setVisualTemplate(tpl)}
                 className="px-2.5 py-1 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 rounded hover:bg-indigo-100 transition font-medium text-xs"
               >
-                Visual Editor
+                {tr('Editor Visual', 'Visual Editor')}
               </button>
               <button
                 onClick={() => handleOpenEditor(tpl)}
                 className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded hover:bg-slate-200 transition font-medium text-xs"
               >
-                HTML Editor
+                {tr('Editor HTML', 'HTML Editor')}
               </button>
             </>
           )}
@@ -227,7 +227,7 @@ export default function TemplateManagementPage() {
             onClick={() => handleOpenVersions(tpl)}
             className="px-2.5 py-1 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 rounded hover:bg-amber-100 transition font-medium text-xs"
           >
-            Versi
+            {tr('Versi', 'Version')}
           </button>
           {!tpl.is_active && (
             <button
@@ -401,7 +401,7 @@ export default function TemplateManagementPage() {
               {/* Code editor pane */}
               <div className="flex flex-col p-4 space-y-3 bg-slate-900 text-slate-100">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-semibold text-slate-400">HTML Source Code</span>
+                  <span className="text-xs font-semibold text-slate-400">{tr('Kode Sumber HTML', 'HTML Source Code')}</span>
                   <input
                     type="text"
                     value={editName}
