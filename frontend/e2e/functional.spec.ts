@@ -99,7 +99,7 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     }
 
     await page.goto('/users');
-    await expect(page).toHaveURL(/\\/403$/);
+    await expect(page).toHaveURL(/\/403$/);
     await expect(page.getByRole('heading', { name: /Access denied|Akses Ditolak/i })).toBeVisible();
   });
 
