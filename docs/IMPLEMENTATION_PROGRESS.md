@@ -1713,3 +1713,26 @@ Verification:
 Next:
 - Poll the three existing workflow runs; do not rerun or cancel them.
 - If all pass, close this targeted locale task and continue page-by-page translation consistency review. If Browser E2E fails, inspect its exact failing assertion/log before changing code.
+
+## Final verification — Template Management locale consistency (2026-12-11)
+
+Status: DONE — all required local and CI checks passed for commit `81b24bcd10e4b53157e3f71f39139df4fe9716be`.
+
+Root cause and correction:
+- Browser E2E exposed another locale-specific assertion: the visual editor action correctly renders as `Editor Visual` in Indonesian, while the existing test accepted only `Visual Editor`.
+- Updated `frontend/e2e/document-templates.spec.ts` to accept both supported action labels: `/Visual Editor|Editor Visual/i`.
+- Commit: `81b24bc` — `test(e2e): accept localized visual editor label`.
+- No production UI, editor behavior, API, permissions, database, or business rules changed.
+
+Verification:
+- Local isolated SQLite test database: migrations and seed completed successfully.
+- Focused Playwright `e2e/document-templates.spec.ts`: PASS, 3/3 tests in 1.1m.
+- Frontend `npm run lint`: PASS; existing project warnings only.
+- Frontend `npm run build`: PASS.
+- Sentanu Jaya CI run `48792611066`: PASS.
+- PHP & PostgreSQL Tests run `48792610977`: PASS.
+- Browser E2E run `48792611248`: PASS.
+
+Scope:
+- This closes the targeted Template Management locale consistency regression.
+- It does not claim the broader page-by-page English/Indonesian UI audit is complete; continue only with verified missing or incorrect labels and focused coverage.
