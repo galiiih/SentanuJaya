@@ -1684,3 +1684,32 @@ Verification:
 
 Next:
 - Review the new browser run's exact result. If it passes, mark this focused translation task DONE and continue page-by-page language review; if it fails, inspect the failing assertion and correct the underlying cause.
+
+
+## Correction — localized HTML editor E2E assertion (2026-12-11)
+
+Status: IN_PROGRESS — corrected the existing browser test to accept the editor heading in either supported locale; CI verification pending.
+
+Failure evidence for fix commit `be479a07481b4bc918ec40eb2a07afbdf39d2f70`:
+- Sentanu Jaya CI run `48702181991`: PASS.
+- PHP & PostgreSQL Tests run `48702182025`: PASS.
+- Browser E2E run `48702182088`: FAIL in existing `e2e/document-templates.spec.ts`, before the new Template Management locale regression could complete.
+- The test expected the English-only heading `HTML Source Editor`, while the page correctly rendered the Indonesian heading `Editor Sumber HTML:` when Indonesian was selected.
+
+Root cause:
+- The existing document-template E2E assertion was locale-specific even though the application supports both Indonesian and English. The production heading translation is intentional; reverting it would regress the requested localization.
+
+Correction:
+- Updated the existing assertion to accept either `HTML Source Editor` or `Editor Sumber HTML` in `frontend/e2e/document-templates.spec.ts`.
+- Commit: `e6a45d7c4dde0c96ccf2a57c525fccac32c0c551` — `test(e2e): accept localized HTML editor heading`.
+- No production UI, editor behavior, API, permissions, or business rules changed.
+
+Verification:
+- Sentanu Jaya CI run `48755609479`: IN_PROGRESS at documentation update.
+- Browser E2E run `48755609549`: IN_PROGRESS at documentation update.
+- PHP & PostgreSQL Tests run `48755609349`: IN_PROGRESS at documentation update.
+- No local worktree or local test execution is available. Keep Template Management locale consistency IN_PROGRESS until all three workflows pass.
+
+Next:
+- Poll the three existing workflow runs; do not rerun or cancel them.
+- If all pass, close this targeted locale task and continue page-by-page translation consistency review. If Browser E2E fails, inspect its exact failing assertion/log before changing code.
