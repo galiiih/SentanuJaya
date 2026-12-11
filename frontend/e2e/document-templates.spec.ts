@@ -92,10 +92,11 @@ test.describe('Sentanu Jaya Document Templates & GrapesJS E2E', () => {
     await row.getByRole('button', { name: /Visual Editor|Editor Visual/i }).click();
 
     // Visual editor header should be visible
-    await expect(page.getByText('Visual Drag-and-Drop Editor')).toBeVisible();
+    await expect(page.getByText(/Visual Drag-and-Drop Editor|Editor Visual Drag-and-Drop/i)).toBeVisible();
+    await expect(page.getByText('Sinkronisasi Dua Arah & Persistensi Proyek')).toBeVisible();
 
     // Save visual template
-    await page.getByRole('button', { name: /Simpan Visual Template/i }).click();
+    await page.getByRole('button', { name: /Simpan Visual Template|Simpan Template Visual/i }).click();
     await expect(page.getByText('Template visual dan GrapesJS project berhasil disimpan')).toBeVisible();
 
     // Close/wait modal to close

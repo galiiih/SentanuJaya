@@ -1736,3 +1736,19 @@ Verification:
 Scope:
 - This closes the targeted Template Management locale consistency regression.
 - It does not claim the broader page-by-page English/Indonesian UI audit is complete; continue only with verified missing or incorrect labels and focused coverage.
+
+## Visual editor locale follow-up (2026-12-11)
+
+Status: DONE — verified Template Management visual-editor labels now follow current Indonesian/English locale.
+
+Scope:
+- `VisualEditorModal` now uses existing `useLanguage()` state for editor heading, helper text, actions, HTML-only format notice, GrapesJS block categories/labels, and generated block placeholder content.
+- Visual editor reinitializes when locale changes so GrapesJS receives current localized labels. No API, stored template data, permission, or business-rule changes.
+- E2E accepts both localized editor heading/save controls and asserts Indonesian persistence helper text.
+
+Verification:
+- `npm run lint`: PASS; existing project warnings only.
+- `npm run build`: PASS.
+- Isolated SQLite migration/seed: PASS.
+- Focused Playwright `e2e/document-templates.spec.ts`: PASS, 3/3 tests in 1.1m.
+- `git diff --check`: PASS.
