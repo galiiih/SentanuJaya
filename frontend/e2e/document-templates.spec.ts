@@ -48,7 +48,7 @@ test.describe('Sentanu Jaya Document Templates & GrapesJS E2E', () => {
     // Verify HTML editor modal is open
     const editorModal = page.locator('.fixed.inset-0').first();
     await expect(editorModal).toBeVisible();
-    await expect(editorModal.getByText('HTML Source Editor')).toBeVisible();
+    await expect(editorModal.getByText(/HTML Source Editor|Editor Sumber HTML/)).toBeVisible();
 
     // Verify sandboxed iframe exists with correct sandbox attribute
     const iframe = editorModal.locator('iframe');
