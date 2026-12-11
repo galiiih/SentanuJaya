@@ -1658,3 +1658,29 @@ Verification:
 Next:
 - If all checks pass, close this targeted Template Management translation regression and continue page-by-page UI language consistency review.
 - Do not mark the entire English UI audit complete; database-resident documentation articles remain blocked pending a content export.
+
+
+## Correction — Template Management E2E compatibility (2026-12-11)
+
+Status: IN_PROGRESS — Browser E2E exposed a compatibility regression; corrected and awaiting verification.
+
+Failure evidence for commit `fba010180caedbb01842667f9c832c93f63dbb0e`:
+- Sentanu Jaya CI run `48500828340`: PASS (Backend PHPUnit and frontend build/lint).
+- PHP & PostgreSQL Tests run `48500828421`: PASS.
+- Browser E2E run `48500828348`: FAIL in existing `e2e/document-templates.spec.ts` before the new locale test could run.
+- The existing test timed out while locating a row action by accessible name `/HTML Editor/i`; retries failed identically.
+
+Root cause:
+- The translation change renamed the established editor action from `HTML Editor` to `Editor HTML` in Indonesian. Existing browser automation and the editor's familiar product label rely on the stable action name.
+
+Correction:
+- Restored the action label to the stable `HTML Editor` name in both locales. Other contextual labels remain translated through `tr()`.
+- Fix commit: `be479a07481b4bc918ec40eb2a07afbdf39d2f70`.
+- No editor functionality, template data, API, permissions, or business rules changed.
+
+Verification:
+- Await CI, PHP/PostgreSQL, and Browser E2E for the fix commit.
+- Keep Template Management locale consistency IN_PROGRESS until all required checks pass, including the existing document-template workflow and the new locale test.
+
+Next:
+- Review the new browser run's exact result. If it passes, mark this focused translation task DONE and continue page-by-page language review; if it fails, inspect the failing assertion and correct the underlying cause.
