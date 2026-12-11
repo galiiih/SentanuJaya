@@ -89,7 +89,7 @@ test.describe('Sentanu Jaya Document Templates & GrapesJS E2E', () => {
     await page.getByRole('button', { name: /Template Surat Jalan/i }).click();
     const row = page.locator('tr').filter({ hasText: templateName });
     await expect(row).toBeVisible({ timeout: 15000 });
-    await row.getByRole('button', { name: /Visual Editor/i }).click();
+    await row.getByRole('button', { name: /Visual Editor|Editor Visual/i }).click();
 
     // Visual editor header should be visible
     await expect(page.getByText('Visual Drag-and-Drop Editor')).toBeVisible();
