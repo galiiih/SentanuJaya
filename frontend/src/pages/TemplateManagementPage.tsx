@@ -219,7 +219,7 @@ export default function TemplateManagementPage() {
                 onClick={() => handleOpenEditor(tpl)}
                 className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded hover:bg-slate-200 transition font-medium text-xs"
               >
-                {tr('Editor HTML', 'HTML Editor')}
+                HTML Editor
               </button>
             </>
           )}
