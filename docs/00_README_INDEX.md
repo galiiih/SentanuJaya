@@ -28,6 +28,7 @@
 - `PHASE_2_MASTER_DATA_AUDIT.md` — audit schema/model Phase 2.
 - `PHASE_3_GOODS_RECEIPT_IMPLEMENTATION.md` — implementasi STB, custody, session auth.
 - `IMPLEMENTATION_PROGRESS.md` — snapshot implementasi dan hasil verifikasi terbaru.
+- `TEMPLATE_MANAGEMENT_LOCALE_HANDOFF_2026-12-11.md` — handoff perubahan locale Template Management, bukti CI, dan langkah UAT lokal.
 - `NANU_QUESTION_BANK.md` — bank pertanyaan Nanu.
 - `MASTER_PROMPT_SUMMARY.md` — ringkasan master prompt.
 - `README.md` — ringkasan proyek.
