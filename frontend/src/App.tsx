@@ -12,6 +12,7 @@ import {
   FileCheck,
   FileText,
   Globe,
+  History,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
@@ -41,6 +42,7 @@ import TemplateManagementPage from './pages/TemplateManagementPage';
 import UsersManagementPage from './pages/UsersManagementPage';
 import { KnowledgeManagementPage } from './components/KnowledgeManagementPage';
 import { DocumentationCenterPage } from './components/DocumentationCenterPage';
+import { AuditHistoryPage } from './components/AuditHistoryPage';
 import { PuffyAssistant } from './features/puffy';
 import './features/puffy/puffy.css';
 import {
@@ -114,6 +116,11 @@ function RequirePermission({ permission, children }: { permission: Permission; c
   return hasPermission(permission) ? <>{children}</> : <Navigate to="/403" replace />;
 }
 
+function RequireOwner({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return user?.role === 'OWNER' ? <>{children}</> : <Navigate to="/403" replace />;
+}
+
 function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
   const { hasPermission, user, logout } = useAuth();
   const { t, language } = useLanguage();
@@ -170,6 +177,7 @@ function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => 
         { path: '/knowledge', label: t.nav.knowledge, icon: BookOpen, permission: permissions.dashboardView },
         { path: '/documentation', label: language === 'en' ? 'ERP Documentation' : 'Panduan ERP', icon: BookOpen, permission: permissions.dashboardView },
         { path: '/users', label: t.nav.users, icon: Users, permission: permissions.userManage },
+        ...(user?.role === 'OWNER' ? [{ path: '/audit-history', label: language === 'en' ? 'Change History' : 'Riwayat Perubahan', icon: History, permission: permissions.dashboardView }] : []),
       ],
     },
   ];
@@ -240,6 +248,7 @@ function MobileMoreMenu() {
     { path: '/knowledge', label: t.nav.knowledge, icon: BookOpen, permission: permissions.dashboardView },
     { path: '/documentation', label: en ? 'ERP Documentation' : 'Panduan ERP', icon: BookOpen, permission: permissions.dashboardView },
     { path: '/users', label: t.nav.users, icon: Users, permission: permissions.userManage },
+    ...(user?.role === 'OWNER' ? [{ path: '/audit-history', label: en ? 'Change History' : 'Riwayat Perubahan', icon: History, permission: permissions.dashboardView }] : []),
   ].filter((item) => hasPermission(item.permission) && !primaryPaths.some((path) => path === item.path));
   const moreActive = extraItems.some((item) => location.pathname === item.path);
   const closeMore = () => setMoreOpen(false);
@@ -676,6 +685,7 @@ export function App() {
           <Route path="/documentation" element={<RequirePermission permission={permissions.dashboardView}><DocumentationCenterPage /></RequirePermission>} />
           <Route path="/users" element={<RequirePermission permission={permissions.userManage}><UsersManagementPage /></RequirePermission>} />
           <Route path="/payments" element={<RequirePermission permission={permissions.paymentView}><PaymentPage /></RequirePermission>} />
+          <Route path="/audit-history" element={<RequireOwner><AuditHistoryPage /></RequireOwner>} />
           <Route path="/403" element={<ErrorPage code="403" title="Access Denied" description="Anda tidak memiliki izin untuk membuka halaman ini." />} />
           <Route path="*" element={<ErrorPage code="404" title="Not Found" description="Halaman yang Anda cari tidak tersedia." />} />
         </Route>

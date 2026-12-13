@@ -606,3 +606,21 @@ export const supplierApi = {
 export const uomApi = {
   list: () => list<any>('/uoms'),
 };
+
+export type AuditLog = {
+  id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  old_value: string | null;
+  new_value: string | null;
+  reason: string | null;
+  created_at: string;
+};
+
+export const auditLogApi = {
+  list: (params?: Record<string, string>) => list<AuditLog>('/audit-logs', params),
+  exportCsv: (params?: Record<string, string>) => api.get('/audit-logs/export.csv', { params, responseType: 'blob' }),
+};

@@ -19,6 +19,8 @@
 ## Dokumen pendukung
 
 - `PRD.md` — requirement V1 dan acceptance criteria; gunakan bersama `MVP_ROADMAP.md`.
+- `PRD_AUDIT_LOG_HISTORY.md` — requirement dan keputusan implementasi riwayat perubahan/audit log.
+- `CHANGELOG.md` — catatan perubahan proyek, verifikasi, dan status.
 - `02_ERD.md` — ERD konseptual historis.
 - `04_TECHNICAL_ARCHITECTURE.md` — arsitektur teknis.
 - `05_SECURITY.md` — security design.

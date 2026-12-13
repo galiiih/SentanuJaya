@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\{
     AuthController,
     DeliveryOrderController,
     AcceptanceController,
+    AuditLogController,
     CustomerReturnController,
     CustomerPoController,
     InvoiceController,
@@ -118,6 +119,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('document-templates/{documentTemplate}/restore/{version}', [\App\Http\Controllers\Api\V1\DocumentTemplateController::class, 'restoreVersion']);
                 Route::post('document-templates/{documentTemplate}/activate', [\App\Http\Controllers\Api\V1\DocumentTemplateController::class, 'activate']);
                 Route::apiResource('document-templates', \App\Http\Controllers\Api\V1\DocumentTemplateController::class);
+
+                // Global Audit History — Owner only until branch scope is persisted.
+                Route::get('audit-logs', [AuditLogController::class, 'index']);
+                Route::get('audit-logs/export.csv', [AuditLogController::class, 'exportCsv']);
 
                 // Dashboard Summary
                 Route::get('dashboard/summary', [DashboardController::class, 'summary']);

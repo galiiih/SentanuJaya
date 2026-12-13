@@ -31,12 +31,19 @@ import {
   Toast,
 } from './ui';
 
-// Normalize numeric values from API strings (e.g. "1.000") for compact stock display.
+// Normalize numeric values from API strings (e.g. "1.000") without trailing zeros.
 const formatStockQuantity = (value: unknown, locale = 'id-ID'): string => {
   if (value === null || value === undefined || value === '') return '-';
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return String(value);
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(numeric);
+};
+
+const formatTransactionDate = (value: unknown, locale = 'id-ID'): string => {
+  if (!value) return '-';
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
 };
 
 export function MaterialsPage() {
@@ -398,7 +405,7 @@ export function MaterialsPage() {
                       <StatusBadge status={rec.status === 'POSTED' ? 'success' : rec.status === 'DRAFT' ? 'warning' : 'neutral'} label={rec.status} />
                     </div>
                     <p style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)', marginTop: '0.25rem' }}>
-                      {tr('Gudang:', 'Warehouse:')} {rec.warehouse?.name || '-'} | {tr('Supplier:', 'Supplier:')} {rec.supplier?.name || (en ? 'General' : 'Umum')} | {tr('Tanggal:', 'Date:')} {rec.receipt_date}
+                      {tr('Gudang:', 'Warehouse:')} {rec.warehouse?.name || '-'} | {tr('Supplier:', 'Supplier:')} {rec.supplier?.name || (en ? 'General' : 'Umum')} | {tr('Tanggal:', 'Date:')} {formatTransactionDate(rec.receipt_date, en ? 'en-US' : 'id-ID')}
                     </p>
                     {rec.notes && <p style={{ fontSize: '0.75rem', fontStyle: 'italic', marginTop: '0.25rem' }}>{rec.notes}</p>}
                   </div>
@@ -444,13 +451,13 @@ export function MaterialsPage() {
                   <tbody>
                     {movements.map((m) => (
                       <tr key={m.id} className="border-b hover:bg-muted/30">
-                        <td className="p-3">{m.movement_date}</td>
+                        <td className="p-3">{formatTransactionDate(m.movement_date, en ? 'en-US' : 'id-ID')}</td>
                         <td style={{ padding: '0.75rem' }}><StatusBadge status={m.quantity_in > 0 ? 'success' : 'warning'} label={m.movement_type} /></td>
                         <td className="p-3 font-medium">{m.material?.name || m.material_id}</td>
                         <td className="p-3">{m.warehouse?.name || '-'}</td>
-                        <td className="p-3 text-success font-semibold">{m.quantity_in > 0 ? `+${Number(m.quantity_in).toLocaleString('en-US', { maximumFractionDigits: 3 })}` : '-'}</td>
-                        <td className="p-3 text-danger font-semibold">{m.quantity_out > 0 ? `-${Number(m.quantity_out).toLocaleString('en-US', { maximumFractionDigits: 3 })}` : '-'}</td>
-                        <td className="p-3 font-bold">{Number(m.balance_qty_after || 0).toLocaleString('en-US', { maximumFractionDigits: 3 })} {m.material?.unit}</td>
+                        <td className="p-3 text-success font-semibold">{m.quantity_in > 0 ? `+${formatStockQuantity(m.quantity_in, en ? 'en-US' : 'id-ID')}` : '-'}</td>
+                        <td className="p-3 text-danger font-semibold">{m.quantity_out > 0 ? `-${formatStockQuantity(m.quantity_out, en ? 'en-US' : 'id-ID')}` : '-'}</td>
+                        <td className="p-3 font-bold">{formatStockQuantity(m.balance_qty_after || 0, en ? 'en-US' : 'id-ID')} {m.material?.unit}</td>
                         <td className="p-3 text-muted-foreground text-xs">{m.notes}</td>
                       </tr>
                     ))}
@@ -629,7 +636,7 @@ export function MaterialsPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', fontSize: '0.875rem' }}>
               <div><strong>{tr('Status:', 'Status:')}</strong> <StatusBadge status={receiptDetail.status === 'POSTED' ? 'success' : receiptDetail.status === 'DRAFT' ? 'warning' : 'neutral'} label={receiptDetail.status} /></div>
-              <div><strong>{tr('Tanggal:', 'Date:')}</strong> {receiptDetail.receipt_date}</div>
+              <div><strong>{tr('Tanggal:', 'Date:')}</strong> {formatTransactionDate(receiptDetail.receipt_date, en ? 'en-US' : 'id-ID')}</div>
               <div><strong>{tr('Gudang:', 'Warehouse:')}</strong> {receiptDetail.warehouse?.name || '-'}</div>
               <div><strong>{tr('Supplier:', 'Supplier:')}</strong> {receiptDetail.supplier?.name || (en ? 'General' : 'Umum')}</div>
             </div>
@@ -650,7 +657,7 @@ export function MaterialsPage() {
                   {receiptDetail.lines?.map((l, i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.5rem' }}>{l.material?.name || l.material_id}</td>
-                      <td style={{ padding: '0.5rem' }}>{l.quantity ?? l.quantity_received}</td>
+                      <td style={{ padding: '0.5rem' }}>{formatStockQuantity(l.quantity ?? l.quantity_received, en ? 'en-US' : 'id-ID')} {l.material?.unit}</td>
                       <td style={{ padding: '0.5rem' }}>Rp {Number(l.unit_cost).toLocaleString()}</td>
                       <td style={{ padding: '0.5rem', fontWeight: 600 }}>Rp {Number(l.subtotal ?? ((Number(l.quantity ?? l.quantity_received) || 0) * Number(l.unit_cost))).toLocaleString()}</td>
                     </tr>
