@@ -28,7 +28,10 @@ class ArchiveAuditLogsTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['id' => $currentId]);
 
         $archive = DB::table('audit_log_archives')->first();
-        $json = gzdecode($archive->payload);
+        $payload = is_resource($archive->payload)
+            ? stream_get_contents($archive->payload)
+            : $archive->payload;
+        $json = gzdecode($payload);
         $this->assertSame(hash('sha256', $json), $archive->sha256);
         $this->assertSame($oldId, json_decode($json, true, 512, JSON_THROW_ON_ERROR)[0]['id']);
     }

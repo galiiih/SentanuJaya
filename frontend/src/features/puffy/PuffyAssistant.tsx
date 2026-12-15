@@ -253,7 +253,8 @@ export function PuffyAssistant({ baseUrl = PUFFY_BASE_URL, idleAfterMs = 9000, v
   const [dragStart, setDragStart] = useState<{ x: number; y: number; posX: number; posY: number } | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
-  const defaultPosX = vp.w - MARGIN - SIZE.closed;
+  // Keep desktop row actions clear; users can still drag Puffy anywhere.
+  const defaultPosX = mobile ? vp.w - MARGIN - SIZE.closed : 260;
   const defaultPosY = vp.h - MARGIN - SIZE.closed;
   const currentPosX = dragOffset ? dragOffset.x : defaultPosX;
   const currentPosY = dragOffset ? dragOffset.y : defaultPosY;

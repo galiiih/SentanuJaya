@@ -4,6 +4,8 @@ Branch: `feat/sidebar-collapse-navigation-new`
 Latest committed code under current work: `422dea1bb94c5b9d5de96c8a22cb56c2236f1d9f`
 No new branch was created.
 
+Latest local changes awaiting commit: PostgreSQL audit archive LOB test compatibility and Price List Line audit E2E regression coverage. Focused backend and target browser tests pass locally; remote CI must rerun after push.
+
 ## Recent completed work
 
 - Customer Acceptance E2E validates HTTP 200 and response states `SUBMITTED` / `POSTED`.

@@ -4,6 +4,14 @@ Catatan perubahan proyek. Waktu memakai SE Asia Standard Time (SEAST / UTC+07:00
 
 ## 2026-12-15
 
+### CI fix — audit archive and Price List Line E2E
+
+- **Oleh:** Hermes Agent
+- **Perubahan:** Test archive membaca `bytea` PostgreSQL yang dikembalikan PDO sebagai stream. E2E perubahan harga mengirim alasan wajib dan memverifikasi payload. Selector Master Data kini exact, memilih navigasi pertama, dan memfilter tabel sebelum cleanup. Posisi default Puffy desktop dipindah ke tepi kiri workspace agar tidak menutup aksi hapus tabel; tetap dapat digeser pengguna.
+- **Alasan:** PostgreSQL CI mengembalikan LOB sebagai resource; validasi audit menolak perubahan harga tanpa alasan; tabel Master Data berpaginasi dan Puffy sebelumnya menutup aksi baris kanan-bawah.
+- **Verifikasi:** `php artisan test --filter='ArchiveAuditLogsTest|PriceListLineAuditTest'` lulus: 2 tests, 15 assertions. `npm run lint && npm run build` lulus (warning lama tetap). Playwright Price List Line lulus: 1 test, 1.1m. `git diff --check` lulus.
+- **Status:** Siap commit/push. Scheduler server tidak disentuh.
+
 ### CI fix — PostgreSQL archive payload
 
 - **Oleh:** Hermes Agent

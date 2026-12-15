@@ -707,7 +707,7 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
 
     // Refresh relation options, then exercise the Price List Line form itself.
     await page.reload();
-    await page.getByRole('button', { name: 'Price List Line' }).click();
+    await page.getByRole('button', { name: 'Price List Line', exact: true }).first().click();
     await expect(page.getByText('Daftar Price List Line')).toBeVisible();
     await page.getByRole('button', { name: /Tambah Price List Line/i }).click();
     dialog = page.getByRole('dialog');
@@ -728,7 +728,7 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     let lineRow = page.locator('tr').filter({ hasText: listName }).filter({ hasText: itemName });
     await expect(lineRow).toContainText('1.750.000', { timeout: 10000 });
     await page.reload();
-    await page.getByRole('button', { name: 'Price List Line' }).click();
+    await page.getByRole('button', { name: 'Price List Line', exact: true }).first().click();
     lineRow = page.locator('tr').filter({ hasText: listName }).filter({ hasText: itemName });
     await expect(lineRow).toContainText('1.750.000', { timeout: 10000 });
 
@@ -749,15 +749,18 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     await expect(editedPriceInput).toHaveAttribute('aria-valuenow', editedPriceCanonical);
     await editedPriceInput.press('Tab');
     await expect(editedPriceInput).toHaveAttribute('aria-valuenow', editedPriceCanonical);
+    const priceChangeReason = 'Koreksi harga untuk regresi E2E.';
+    await dialog.getByPlaceholder('Contoh: penyesuaian biaya bahan baku').fill(priceChangeReason);
 
     const priceUpdateResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'PATCH' && response.url().includes('/api/v1/price-list-lines/'),
     );
     await dialog.getByRole('button', { name: /Simpan Data/i }).click();
     const priceUpdateResponse = await priceUpdateResponsePromise;
-    const priceUpdatePayload = priceUpdateResponse.request().postDataJSON() as { unit_price?: number };
+    const priceUpdatePayload = priceUpdateResponse.request().postDataJSON() as { unit_price?: number; reason?: string };
     expect(priceUpdateResponse.status(), await priceUpdateResponse.text()).toBe(200);
     expect(Number(priceUpdatePayload.unit_price)).toBe(1850000);
+    expect(priceUpdatePayload.reason).toBe(priceChangeReason);
 
     lineRow = page.locator('tr').filter({ hasText: listName }).filter({ hasText: itemName });
     await expect(lineRow).toContainText('1.850.000', { timeout: 10000 });
@@ -769,7 +772,7 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     // Reload from the API-backed table to prove the updated price persisted,
     // rather than only reflecting optimistic or local component state.
     await page.reload();
-    await page.getByRole('button', { name: 'Price List Line' }).click();
+    await page.getByRole('button', { name: 'Price List Line', exact: true }).first().click();
     await expect(page.getByText('Daftar Price List Line')).toBeVisible();
     lineRow = page.locator('tr').filter({ hasText: listName }).filter({ hasText: itemName });
     await expect(lineRow).toContainText('1.850.000', { timeout: 10000 });
@@ -780,22 +783,28 @@ test.describe('Sentanu Jaya ERP browser E2E', () => {
     await page.getByRole('button', { name: /Hapus|Konfirmasi|Ya/i }).last().click();
     await expect(page.locator('tr').filter({ hasText: listName }).filter({ hasText: itemName })).toHaveCount(0, { timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Price List', exact: true }).click();
+    await page.getByRole('button', { name: 'Price List', exact: true }).first().click();
     let parentRow = page.locator('tr').filter({ hasText: listCode });
     await parentRow.getByRole('button', { name: 'Hapus', exact: true }).click();
     await expect(page.getByText('Hapus Data Master?')).toBeVisible();
     await page.getByRole('button', { name: /Hapus|Konfirmasi|Ya/i }).last().click();
     await expect(page.locator('tr').filter({ hasText: listCode })).toHaveCount(0, { timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Customer Item' }).click();
+    await page.getByRole('button', { name: 'Customer Item', exact: true }).first().click();
+    await expect(page.getByText('Daftar Customer Item')).toBeVisible();
+    await page.getByPlaceholder('Cari data...').fill(itemCode);
     parentRow = page.locator('tr').filter({ hasText: itemCode });
+    await expect(parentRow).toBeVisible();
     await parentRow.getByRole('button', { name: 'Hapus', exact: true }).click();
     await expect(page.getByText('Hapus Data Master?')).toBeVisible();
     await page.getByRole('button', { name: /Hapus|Konfirmasi|Ya/i }).last().click();
     await expect(page.locator('tr').filter({ hasText: itemCode })).toHaveCount(0, { timeout: 10000 });
 
-    await page.getByRole('button', { name: 'Customer', exact: true }).click();
+    await page.getByRole('button', { name: 'Customer', exact: true }).first().click();
+    await expect(page.getByText('Daftar Customer')).toBeVisible();
+    await page.getByPlaceholder('Cari data...').fill(customerCode);
     parentRow = page.locator('tr').filter({ hasText: customerCode });
+    await expect(parentRow).toBeVisible();
     await parentRow.getByRole('button', { name: 'Hapus', exact: true }).click();
     await expect(page.getByText('Hapus Data Master?')).toBeVisible();
     await page.getByRole('button', { name: /Hapus|Konfirmasi|Ya/i }).last().click();
