@@ -34,13 +34,27 @@ class SecurityAuditLogger
             'action' => $action,
             'entity_type' => $entityType,
             'entity_id' => $entityId,
-            'old_value' => $oldValue ? json_encode($oldValue) : null,
-            'new_value' => $newValue ? json_encode($newValue) : null,
+            'old_value' => $oldValue ? json_encode($this->redactSecrets($oldValue), JSON_THROW_ON_ERROR) : null,
+            'new_value' => $newValue ? json_encode($this->redactSecrets($newValue), JSON_THROW_ON_ERROR) : null,
             'reason' => $reason,
             'ip_address' => $ipAddress,
             'user_agent' => request()->userAgent() ?? 'System',
             'created_at' => now(),
         ]);
+    }
+
+    private function redactSecrets(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            $normalizedKey = strtolower((string) $key);
+            if (preg_match('/password|hash|token|session|credential|secret|authorization|cookie|api[_-]?key|private[_-]?key/', $normalizedKey)) {
+                $data[$key] = '[REDACTED]';
+            } elseif (is_array($value)) {
+                $data[$key] = $this->redactSecrets($value);
+            }
+        }
+
+        return $data;
     }
 
     /**

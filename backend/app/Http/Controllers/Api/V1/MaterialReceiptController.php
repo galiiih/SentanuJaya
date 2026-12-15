@@ -133,8 +133,10 @@ class MaterialReceiptController extends BaseApiController
             return $this->sendError('Material receipt not found.', [], 404);
         }
 
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
+
         try {
-            $updated = $this->inventoryService->postMaterialReceipt($receipt, $request->user()->id);
+            $updated = $this->inventoryService->postMaterialReceipt($receipt, $request->user()->id, $reason);
             return $this->sendResponse($updated, 'Material receipt posted successfully.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendError('Validation Error.', $e->errors(), 422);
@@ -149,8 +151,10 @@ class MaterialReceiptController extends BaseApiController
             return $this->sendError('Material receipt not found.', [], 404);
         }
 
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
+
         try {
-            $updated = $this->inventoryService->cancelMaterialReceipt($receipt, $request->user()->id);
+            $updated = $this->inventoryService->cancelMaterialReceipt($receipt, $request->user()->id, $reason);
             return $this->sendResponse($updated, 'Material receipt cancelled successfully.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendError('Validation Error.', $e->errors(), 422);

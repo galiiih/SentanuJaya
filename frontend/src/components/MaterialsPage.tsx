@@ -94,6 +94,9 @@ export function MaterialsPage() {
     reason: 'Stock Opname physical count reconciliation',
   });
 
+  const [statusAction, setStatusAction] = useState<{ id: string; action: 'post' | 'cancel' } | null>(null);
+  const [statusReason, setStatusReason] = useState('');
+
   // Confirmation
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
@@ -229,42 +232,30 @@ export function MaterialsPage() {
     }
   };
 
-  const handlePostReceipt = (id: string) => {
-    setConfirmState({
-      open: true,
-      title: tr('Posting Penerimaan Material', 'Post Material Receipt'),
-      description: tr('Apakah Anda yakin ingin memposting penerimaan ini? Stok di gudang akan bertambah dan transaksi akan dikunci.', 'Are you sure you want to post this receipt? Warehouse stock will increase and the transaction will be locked.'),
-      tone: 'primary',
-      onConfirm: async () => {
-        try {
-          await materialReceiptApi.post(id);
-          setNotice(tr('Penerimaan material berhasil diposting dan stok telah diperbarui.', 'Material receipt posted and stock updated successfully.'));
-          setReceiptDetail(null);
-          loadData();
-        } catch (err) {
-          setError(apiError(err));
-        }
-      },
-    });
+  const openReceiptStatusAction = (id: string, action: 'post' | 'cancel') => {
+    setStatusReason('');
+    setStatusAction({ id, action });
   };
 
-  const handleCancelReceipt = (id: string) => {
-    setConfirmState({
-      open: true,
-      title: tr('Batalkan Penerimaan Material', 'Cancel Material Receipt'),
-      description: tr('Batalkan draft penerimaan material ini?', 'Cancel this material receipt draft?'),
-      tone: 'danger',
-      onConfirm: async () => {
-        try {
-          await materialReceiptApi.cancel(id);
-          setNotice(tr('Penerimaan material dibatalkan.', 'Material receipt cancelled.'));
-          setReceiptDetail(null);
-          loadData();
-        } catch (err) {
-          setError(apiError(err));
-        }
-      },
-    });
+  const submitReceiptStatusAction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusAction || !statusReason.trim()) return;
+
+    try {
+      if (statusAction.action === 'post') {
+        await materialReceiptApi.post(statusAction.id, statusReason.trim());
+        setNotice(tr('Penerimaan material berhasil diposting dan stok telah diperbarui.', 'Material receipt posted and stock updated successfully.'));
+      } else {
+        await materialReceiptApi.cancel(statusAction.id, statusReason.trim());
+        setNotice(tr('Penerimaan material dibatalkan.', 'Material receipt cancelled.'));
+      }
+      setReceiptDetail(null);
+      setStatusAction(null);
+      setStatusReason('');
+      loadData();
+    } catch (err) {
+      setError(apiError(err));
+    }
   };
 
   const handleStockAdjust = async (e: React.FormEvent) => {
@@ -415,8 +406,8 @@ export function MaterialsPage() {
                     </Button>
                     {rec.status === 'DRAFT' && (
                       <>
-                        <Button variant="primary" onClick={() => handlePostReceipt(rec.id)}>{tr('Posting', 'Post')}</Button>
-                        <Button variant="danger" onClick={() => handleCancelReceipt(rec.id)}>{tr('Batal', 'Cancel')}</Button>
+                        <Button variant="primary" onClick={() => openReceiptStatusAction(rec.id, 'post')}>{tr('Posting', 'Post')}</Button>
+                        <Button variant="danger" onClick={() => openReceiptStatusAction(rec.id, 'cancel')}>{tr('Batal', 'Cancel')}</Button>
                       </>
                     )}
                   </div>
@@ -669,13 +660,36 @@ export function MaterialsPage() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '1rem' }}>
               {receiptDetail.status === 'DRAFT' && (
                 <>
-                  <Button variant="primary" onClick={() => handlePostReceipt(receiptDetail.id)}>{tr('Post Transaksi', 'Post Receipt')}</Button>
-                  <Button variant="danger" onClick={() => handleCancelReceipt(receiptDetail.id)}>{tr('Batalkan Draft', 'Cancel Draft')}</Button>
+                  <Button variant="primary" onClick={() => openReceiptStatusAction(receiptDetail.id, 'post')}>{tr('Post Transaksi', 'Post Receipt')}</Button>
+                  <Button variant="danger" onClick={() => openReceiptStatusAction(receiptDetail.id, 'cancel')}>{tr('Batalkan Draft', 'Cancel Draft')}</Button>
                 </>
               )}
               <Button variant="secondary" onClick={() => setReceiptDetail(null)}>{tr('Tutup', 'Close')}</Button>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {statusAction && (
+        <Modal
+          open
+          title={statusAction.action === 'post' ? tr('Posting Penerimaan Material', 'Post Material Receipt') : tr('Batalkan Penerimaan Material', 'Cancel Material Receipt')}
+          onClose={() => { setStatusAction(null); setStatusReason(''); }}
+        >
+          <form onSubmit={submitReceiptStatusAction} className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {statusAction.action === 'post'
+                ? tr('Stok gudang akan bertambah dan transaksi akan dikunci.', 'Warehouse stock will increase and the transaction will be locked.')
+                : tr('Draft penerimaan akan dibatalkan.', 'This receipt draft will be cancelled.')}
+            </p>
+            <FormField label={tr('Alasan perubahan status', 'Status change reason')} required>
+              <Textarea value={statusReason} onChange={(e) => setStatusReason(e.target.value)} maxLength={500} required autoFocus />
+            </FormField>
+            <div className="flex justify-end gap-3">
+              <Button type="button" variant="secondary" onClick={() => { setStatusAction(null); setStatusReason(''); }}>{tr('Kembali', 'Back')}</Button>
+              <Button type="submit" variant={statusAction.action === 'cancel' ? 'danger' : 'primary'}>{statusAction.action === 'post' ? tr('Posting', 'Post') : tr('Batalkan', 'Cancel')}</Button>
+            </div>
+          </form>
         </Modal>
       )}
 

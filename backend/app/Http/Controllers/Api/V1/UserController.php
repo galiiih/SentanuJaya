@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Models\User;
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\SecurityAuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -63,6 +64,17 @@ class UserController extends BaseApiController
             'must_change_password' => true,
         ]);
 
+        app(SecurityAuditLogger::class)->log(
+            $currentUser->id,
+            'CREATE_USER',
+            'USER',
+            $newUser->id,
+            null,
+            $this->auditSnapshot($newUser),
+            $request->input('reason'),
+            $request->ip(),
+        );
+
         return response()->json([
             'status' => 'success',
             'message' => 'User created successfully',
@@ -92,6 +104,7 @@ class UserController extends BaseApiController
             'password' => 'sometimes|nullable|string|min:6',
             'role' => 'sometimes|required|string|in:ADMIN,OWNER,STAFF',
             'is_active' => 'sometimes|boolean',
+            'reason' => 'nullable|string|max:500',
         ]);
 
         if ($validator->fails()) {
@@ -102,6 +115,15 @@ class UserController extends BaseApiController
             ], 422);
         }
 
+        if ($request->has('role') && $request->input('role') !== $user->role && ! $request->filled('reason')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Reason is required when changing a user role.',
+                'errors' => ['reason' => ['Reason is required when changing a user role.']],
+            ], 422);
+        }
+
+        $oldValue = $this->auditSnapshot($user);
         $data = [
             'full_name' => $request->input('name', $user->full_name),
             'email' => $request->input('email', $user->email),
@@ -115,6 +137,17 @@ class UserController extends BaseApiController
         }
 
         $user->update($data);
+
+        app(SecurityAuditLogger::class)->log(
+            $currentUser->id,
+            'UPDATE_USER',
+            'USER',
+            $user->id,
+            $oldValue,
+            $this->auditSnapshot($user->fresh()),
+            $request->input('reason'),
+            $request->ip(),
+        );
 
         return response()->json([
             'status' => 'success',
@@ -156,11 +189,33 @@ class UserController extends BaseApiController
             }
         }
 
+        $oldValue = $this->auditSnapshot($user);
         $user->update(['is_active' => false]);
+
+        app(SecurityAuditLogger::class)->log(
+            $currentUser->id,
+            'DEACTIVATE_USER',
+            'USER',
+            $user->id,
+            $oldValue,
+            $this->auditSnapshot($user->fresh()),
+            $request->input('reason'),
+            $request->ip(),
+        );
 
         return response()->json([
             'status' => 'success',
             'message' => 'User deactivated successfully. Historical records are preserved.',
         ]);
+    }
+
+    private function auditSnapshot(User $user): array
+    {
+        return [
+            'name' => $user->full_name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'is_active' => (bool) $user->is_active,
+        ];
     }
 }

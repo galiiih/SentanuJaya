@@ -16,9 +16,9 @@ class InventoryService
     {
     }
 
-    public function postMaterialReceipt(MaterialReceipt $receipt, string $actorId): MaterialReceipt
+    public function postMaterialReceipt(MaterialReceipt $receipt, string $actorId, ?string $reason = null): MaterialReceipt
     {
-        return DB::transaction(function () use ($receipt, $actorId) {
+        return DB::transaction(function () use ($receipt, $actorId, $reason) {
             $locked = MaterialReceipt::query()->with(['lines.material', 'warehouse'])->lockForUpdate()->findOrFail($receipt->id);
             if ($locked->status !== 'DRAFT') {
                 throw ValidationException::withMessages(['status' => ['Only DRAFT material receipts can be posted.']]);
@@ -124,30 +124,30 @@ class InventoryService
                 'posted_at' => now(),
             ]);
 
-            $this->auditLogger->log($actorId, 'POST_MATERIAL_RECEIPT', 'MATERIAL_RECEIPT', $locked->id, ['status' => 'DRAFT'], ['status' => 'POSTED']);
+            $this->auditLogger->log($actorId, 'POST_MATERIAL_RECEIPT', 'MATERIAL_RECEIPT', $locked->id, ['status' => 'DRAFT'], ['status' => 'POSTED'], $reason);
 
             return $locked->fresh(['lines.material', 'warehouse', 'supplier']);
         });
     }
 
-    public function cancelMaterialReceipt(MaterialReceipt $receipt, string $actorId): MaterialReceipt
+    public function cancelMaterialReceipt(MaterialReceipt $receipt, string $actorId, ?string $reason = null): MaterialReceipt
     {
-        return DB::transaction(function () use ($receipt, $actorId) {
+        return DB::transaction(function () use ($receipt, $actorId, $reason) {
             $locked = MaterialReceipt::query()->lockForUpdate()->findOrFail($receipt->id);
             if ($locked->status !== 'DRAFT') {
                 throw ValidationException::withMessages(['status' => ['Only DRAFT material receipts can be cancelled.']]);
             }
 
             $locked->update(['status' => 'CANCELLED']);
-            $this->auditLogger->log($actorId, 'CANCEL_MATERIAL_RECEIPT', 'MATERIAL_RECEIPT', $locked->id, ['status' => 'DRAFT'], ['status' => 'CANCELLED']);
+            $this->auditLogger->log($actorId, 'CANCEL_MATERIAL_RECEIPT', 'MATERIAL_RECEIPT', $locked->id, ['status' => 'DRAFT'], ['status' => 'CANCELLED'], $reason);
 
             return $locked->fresh(['lines.material', 'warehouse', 'supplier']);
         });
     }
 
-    public function postMaterialUsage(MaterialUsage $usage, string $actorId): MaterialUsage
+    public function postMaterialUsage(MaterialUsage $usage, string $actorId, ?string $reason = null): MaterialUsage
     {
-        return DB::transaction(function () use ($usage, $actorId) {
+        return DB::transaction(function () use ($usage, $actorId, $reason) {
             $locked = MaterialUsage::query()->with(['lines.material', 'warehouse'])->lockForUpdate()->findOrFail($usage->id);
             if ($locked->status !== 'DRAFT') {
                 throw ValidationException::withMessages(['status' => ['Only DRAFT material usages can be posted.']]);
@@ -242,22 +242,22 @@ class InventoryService
                 'posted_at' => now(),
             ]);
 
-            $this->auditLogger->log($actorId, 'POST_MATERIAL_USAGE', 'MATERIAL_USAGE', $locked->id, ['status' => 'DRAFT'], ['status' => 'POSTED']);
+            $this->auditLogger->log($actorId, 'POST_MATERIAL_USAGE', 'MATERIAL_USAGE', $locked->id, ['status' => 'DRAFT'], ['status' => 'POSTED'], $reason);
 
             return $locked->fresh(['lines.material', 'warehouse']);
         });
     }
 
-    public function cancelMaterialUsage(MaterialUsage $usage, string $actorId): MaterialUsage
+    public function cancelMaterialUsage(MaterialUsage $usage, string $actorId, ?string $reason = null): MaterialUsage
     {
-        return DB::transaction(function () use ($usage, $actorId) {
+        return DB::transaction(function () use ($usage, $actorId, $reason) {
             $locked = MaterialUsage::query()->lockForUpdate()->findOrFail($usage->id);
             if ($locked->status !== 'DRAFT') {
                 throw ValidationException::withMessages(['status' => ['Only DRAFT material usages can be cancelled.']]);
             }
 
             $locked->update(['status' => 'CANCELLED']);
-            $this->auditLogger->log($actorId, 'CANCEL_MATERIAL_USAGE', 'MATERIAL_USAGE', $locked->id, ['status' => 'DRAFT'], ['status' => 'CANCELLED']);
+            $this->auditLogger->log($actorId, 'CANCEL_MATERIAL_USAGE', 'MATERIAL_USAGE', $locked->id, ['status' => 'DRAFT'], ['status' => 'CANCELLED'], $reason);
 
             return $locked->fresh(['lines.material', 'warehouse']);
         });

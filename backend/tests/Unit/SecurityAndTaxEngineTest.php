@@ -57,4 +57,23 @@ class SecurityAndTaxEngineTest extends TestCase
         $this->assertArrayNotHasKey('margin', $masked);
         $this->assertTrue($masked['financial_data_restricted']);
     }
+
+    /** @test */
+    public function test_audit_snapshot_redacts_nested_secrets(): void
+    {
+        $method = new \ReflectionMethod(SecurityAuditLogger::class, 'redactSecrets');
+
+        $snapshot = $method->invoke($this->securityLogger, [
+            'name' => 'Aman',
+            'password' => 'not-for-audit',
+            'profile' => ['access_token' => 'not-for-audit', 'note' => 'keep'],
+            'apiKey' => 'not-for-audit',
+        ]);
+
+        $this->assertSame('Aman', $snapshot['name']);
+        $this->assertSame('[REDACTED]', $snapshot['password']);
+        $this->assertSame('[REDACTED]', $snapshot['profile']['access_token']);
+        $this->assertSame('keep', $snapshot['profile']['note']);
+        $this->assertSame('[REDACTED]', $snapshot['apiKey']);
+    }
 }

@@ -58,6 +58,9 @@ class ArchiveAuditLogs extends Command
                     'sha256' => hash('sha256', $json),
                     'archived_at' => now(),
                 ]);
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::statement("SELECT set_config('sentanu.audit_archive', 'on', true)");
+                }
                 DB::table('audit_logs')->whereIn('id', $rows->pluck('id'))->delete();
                 $archived += count($entries);
             }, attempts: 3);

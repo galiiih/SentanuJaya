@@ -86,7 +86,15 @@ Setiap aksi dalam cakupan wajib menghasilkan satu audit entry setelah validasi b
 
 `old_value` dan `new_value` hanya berisi field yang berubah atau field yang diperlukan untuk merekonstruksi transisi status. Jangan salin seluruh record bila tidak perlu.
 
-Field rahasia tidak boleh masuk snapshot: password, password hash, token, session, credential, secret, atau data yang dibatasi role.
+`SecurityAuditLogger` harus menyaring rekursif key rahasia sebelum serialisasi, tanpa bergantung pada tiap caller. Key yang mengandung `password`, `hash`, `token`, `session`, `credential`, `secret`, `authorization`, `cookie`, atau `api_key` diganti `[REDACTED]`; key lain tetap utuh. Test eksplisit harus menjaga kontrak ini.
+
+### FR-02a — Alasan aksi sensitif
+
+Aksi yang mengubah stok, harga, role/permission, atau status dokumen wajib membawa `reason` non-kosong dari request pengguna. Service menolak aksi sensitif tanpa alasan sebelum perubahan bisnis dijalankan. Saat ini mencakup post/cancel Material Receipt dan Material Usage, Stock Adjustment, perubahan role User, serta perubahan `unit_price` Price List Line; modul lain mengikuti saat endpoint/UI-nya diubah.
+
+### FR-02b — Database append-only
+
+Pada PostgreSQL, trigger `audit_logs` menolak `UPDATE` dan `DELETE`. Command archive diberi jalur transaksi terkontrol melalui flag koneksi lokal khusus archive; operasi aplikasi biasa tetap ditolak. SQLite tidak mendukung kontrak trigger PostgreSQL ini, sehingga test lokal memverifikasi logger dan test PostgreSQL CI memverifikasi migration.
 
 ### FR-03 — Nomor dokumen ramah baca
 

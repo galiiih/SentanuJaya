@@ -31,6 +31,7 @@
 - `PHASE_3_GOODS_RECEIPT_IMPLEMENTATION.md` — implementasi STB, custody, session auth.
 - `IMPLEMENTATION_PROGRESS.md` — snapshot implementasi dan hasil verifikasi terbaru.
 - `TEMPLATE_MANAGEMENT_LOCALE_HANDOFF_2026-12-11.md` — handoff perubahan locale Template Management, bukti CI, dan langkah UAT lokal.
+- `LOCAL_PAUSE_HANDOFF_2026-12-13.md` — status pause lokal, worktree audit belum di-commit, bukti server dihentikan, dan langkah resume.
 - `NANU_QUESTION_BANK.md` — bank pertanyaan Nanu.
 - `MASTER_PROMPT_SUMMARY.md` — ringkasan master prompt.
 - `README.md` — ringkasan proyek.

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\PriceListLine;
+use App\Services\SecurityAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class PriceListLineController extends BaseApiController
@@ -92,14 +94,48 @@ class PriceListLineController extends BaseApiController
             'minimum_charge' => 'sometimes|numeric|min:0',
             'discount_percent' => 'sometimes|numeric|min:0|max:100',
             'is_active' => 'boolean',
+            'reason' => 'nullable|string|max:500',
         ]);
 
         if ($validator->fails()) {
             return $this->sendError('Validation Error.', $validator->errors(), 422);
         }
 
-        $item->update($validator->validated());
-        return $this->sendResponse($item, 'PriceListLine updated successfully.');
+        $data = $validator->validated();
+        $reason = $data['reason'] ?? null;
+        unset($data['reason']);
+
+        $item->fill($data);
+        $priceChanged = $item->isDirty('unit_price');
+        if ($priceChanged && blank($reason)) {
+            return $this->sendError('Reason is required when changing a unit price.', [
+                'reason' => ['Reason is required when changing a unit price.'],
+            ], 422);
+        }
+
+        if (! $item->isDirty()) {
+            return $this->sendResponse($item, 'PriceListLine updated successfully.');
+        }
+
+        $oldValue = $priceChanged ? ['unit_price' => $item->getOriginal('unit_price')] : null;
+        DB::transaction(function () use ($item, $priceChanged, $oldValue, $reason, $request): void {
+            $item->save();
+
+            if ($priceChanged) {
+                app(SecurityAuditLogger::class)->log(
+                    $request->user()->id,
+                    'UPDATE_PRICE_LIST_LINE',
+                    'PRICE_LIST_LINE',
+                    $item->id,
+                    $oldValue,
+                    ['unit_price' => $item->unit_price],
+                    $reason,
+                    $request->ip(),
+                );
+            }
+        });
+
+        return $this->sendResponse($item->fresh(), 'PriceListLine updated successfully.');
     }
 
     /**

@@ -1752,3 +1752,41 @@ Verification:
 - Isolated SQLite migration/seed: PASS.
 - Focused Playwright `e2e/document-templates.spec.ts`: PASS, 3/3 tests in 1.1m.
 - `git diff --check`: PASS.
+
+## Tasklist status — Audit history & production readiness (2026-12-15 09:36 SEAST)
+
+Status: IN_PROGRESS — local implementation complete for listed audit controls; not committed, pushed, or release-verified.
+
+### Done — verified locally
+
+- [x] PRD audit/history and project change log created.
+- [x] Owner-only global audit history with validated filters, one-year online retention, CSV export, and browser print-to-PDF.
+- [x] Export audit entry excluded from CSV result; archive command previews by default and monthly schedule is declared.
+- [x] Archive stores gzip JSON, SHA-256, entry count, then deletes source only in successful transaction.
+- [x] Recursive secret redaction before audit JSON serialization.
+- [x] PostgreSQL append-only migration blocks audit update/delete; archive path uses transaction-local bypass flag.
+- [x] User role change requires reason and writes allowlisted audit diff.
+- [x] Price List Line `unit_price` change requires reason, runs atomically with audit diff, and has edit-form support.
+- [x] Post/cancel Material Receipt and Material Usage require a reason; receipt UI collects it and transaction audit records the status diff plus reason. `InventoryMaterialApiTest`: 10 tests, 87 assertions PASS.
+- [x] Focused audit regression suite: 17 tests, 159 assertions PASS. Frontend lint/build PASS. `git diff --check` PASS.
+
+### Open — next work
+
+- [ ] Commit and push current audit hardening only after review/approval; then verify all three remote CI workflows.
+- [ ] Prove append-only trigger and archive bypass on real PostgreSQL or PostgreSQL CI; local verification uses SQLite.
+- [ ] Install and verify production scheduler: `php artisan schedule:run` every minute; prove monthly archive execution and recovery.
+- [ ] Add persisted `branch_id` to audit contract before exposing global history to branch-scoped Admins; current global history remains Owner-only.
+- [ ] Design authorized archived-log browse/restore workflow; current archives are deliberately not exposed online.
+- [ ] Complete reason/audit coverage matrix for stock and document-status endpoints, then implement missing endpoint/UI tests only where gap is proven.
+- [ ] Triage Composer security advisories (`55` advisories affecting `12` packages) separately; no dependency upgrade applied in this audit task.
+- [ ] Complete production readiness: production env (`APP_DEBUG=false`), HTTPS/secrets, backups plus restore drill, queues/logging/monitoring, opening data, business UAT, and Owner sign-off.
+
+### Existing product backlog — still open
+
+- [ ] Reproduce Master Data blank-after-save defect before changing code.
+- [ ] Complete page-by-page ID/EN UI consistency review; database-resident documentation article translation waits for content export.
+- [ ] Complete Master Data import/export interoperability and business UAT; see earlier sections for XLSX, atomic import, and coverage details.
+- [ ] Run realistic business UAT: Customer PO → custody → production → QC → Surat Jalan → Invoice → Payment.
+- [ ] Verify real document templates/browser prints with business data and Owner review.
+
+Do not mark production-ready until every production and Owner-UAT item above has evidence.

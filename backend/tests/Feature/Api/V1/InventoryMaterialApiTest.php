@@ -73,9 +73,17 @@ class InventoryMaterialApiTest extends TestCase
         // Stock should not exist while draft
         $this->assertFalse(Stock::where('warehouse_id', $warehouse->id)->where('material_id', $material->id)->exists());
 
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$receiptId}/post")->assertStatus(422);
+        $this->assertDatabaseHas('material_receipts', ['id' => $receiptId, 'status' => 'DRAFT']);
+
         // Post receipt
-        $postResponse = $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$receiptId}/post");
+        $postResponse = $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$receiptId}/post", ['reason' => 'Supplier delivery received.']);
         $postResponse->assertStatus(200);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'POST_MATERIAL_RECEIPT',
+            'entity_id' => $receiptId,
+            'reason' => 'Supplier delivery received.',
+        ]);
 
         // Stock should now be 20
         $this->assertDatabaseHas('stocks', [
@@ -178,7 +186,7 @@ class InventoryMaterialApiTest extends TestCase
             ],
         ]);
         $usageId2 = $usageResponse2->json('data.id');
-        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId2}/post")->assertStatus(200);
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId2}/post", ['reason' => 'Production material usage.'])->assertStatus(200);
 
         $this->assertDatabaseHas('stocks', [
             'warehouse_id' => $warehouse->id,
@@ -256,7 +264,7 @@ class InventoryMaterialApiTest extends TestCase
         ])->assertStatus(201);
 
         $usageId = $usageResponse->json('data.id');
-        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post")->assertOk();
+        $this->actingAs($admin)->postJson("/api/v1/material-usages/{$usageId}/post", ['reason' => 'Consume batch for production.'])->assertOk();
 
         $this->assertDatabaseHas('material_batches', [
             'id' => $batch->id,
@@ -504,7 +512,7 @@ class InventoryMaterialApiTest extends TestCase
         ])->assertStatus(201);
         $draftId = $draftResponse->json('data.id');
 
-        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$draftId}/cancel")->assertOk();
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$draftId}/cancel", ['reason' => 'Draft entered in error.'])->assertOk();
         $this->assertDatabaseHas('material_receipts', ['id' => $draftId, 'status' => 'CANCELLED']);
         $this->assertDatabaseMissing('stocks', [
             'warehouse_id' => $warehouse->id,
@@ -535,8 +543,8 @@ class InventoryMaterialApiTest extends TestCase
         ])->assertStatus(201);
         $postedId = $postedResponse->json('data.id');
 
-        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/post")->assertOk();
-        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/cancel")->assertStatus(422);
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/post", ['reason' => 'Supplier delivery verified.'])->assertOk();
+        $this->actingAs($admin)->postJson("/api/v1/material-receipts/{$postedId}/cancel", ['reason' => 'Attempted cancellation.'])->assertStatus(422);
 
         $this->assertDatabaseHas('material_receipts', ['id' => $postedId, 'status' => 'POSTED']);
         $this->assertDatabaseHas('stocks', [

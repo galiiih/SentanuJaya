@@ -101,8 +101,10 @@ class MaterialUsageController extends BaseApiController
             return $this->sendError('Material usage not found.', [], 404);
         }
 
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
+
         try {
-            $updated = $this->inventoryService->postMaterialUsage($usage, $request->user()->id);
+            $updated = $this->inventoryService->postMaterialUsage($usage, $request->user()->id, $reason);
             return $this->sendResponse($updated, 'Material usage posted successfully.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendError('Validation Error.', $e->errors(), 422);
@@ -117,8 +119,10 @@ class MaterialUsageController extends BaseApiController
             return $this->sendError('Material usage not found.', [], 404);
         }
 
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
+
         try {
-            $updated = $this->inventoryService->cancelMaterialUsage($usage, $request->user()->id);
+            $updated = $this->inventoryService->cancelMaterialUsage($usage, $request->user()->id, $reason);
             return $this->sendResponse($updated, 'Material usage cancelled successfully.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendError('Validation Error.', $e->errors(), 422);

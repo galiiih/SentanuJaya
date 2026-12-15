@@ -576,16 +576,16 @@ export const materialReceiptApi = {
   list: (params?: Record<string, string | number>) => list<MaterialReceiptRecord>('/material-receipts', params),
   get: (id: string) => api.get<ApiResponse<MaterialReceiptRecord>>(`/material-receipts/${id}`).then((r) => r.data.data),
   create: (payload: any) => data<MaterialReceiptRecord>('/material-receipts', payload),
-  post: (id: string) => data<MaterialReceiptRecord>(`/material-receipts/${id}/post`),
-  cancel: (id: string) => data<MaterialReceiptRecord>(`/material-receipts/${id}/cancel`),
+  post: (id: string, reason: string) => data<MaterialReceiptRecord>(`/material-receipts/${id}/post`, { reason }),
+  cancel: (id: string, reason: string) => data<MaterialReceiptRecord>(`/material-receipts/${id}/cancel`, { reason }),
 };
 
 export const materialUsageApi = {
   list: (params?: Record<string, string | number>) => list<MaterialUsageRecord>('/material-usages', params),
   get: (id: string) => api.get<ApiResponse<MaterialUsageRecord>>(`/material-usages/${id}`).then((r) => r.data.data),
   create: (payload: any) => data<MaterialUsageRecord>('/material-usages', payload),
-  post: (id: string) => data<MaterialUsageRecord>(`/material-usages/${id}/post`),
-  cancel: (id: string) => data<MaterialUsageRecord>(`/material-usages/${id}/cancel`),
+  post: (id: string, reason: string) => data<MaterialUsageRecord>(`/material-usages/${id}/post`, { reason }),
+  cancel: (id: string, reason: string) => data<MaterialUsageRecord>(`/material-usages/${id}/cancel`, { reason }),
 };
 
 export const stockApi = {

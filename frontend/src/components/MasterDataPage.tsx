@@ -507,7 +507,7 @@ export function MasterDataPage() {
     setError('');
     try {
       if (editingItem) {
-        await masterApi[tab].update(editingItem.id, tab === 'price_list_lines' ? { ...formData, unit_price: Number(formData.unit_price || 0) } : tab === 'materials' ? { ...formData, minimum_stock: Number(formData.minimum_stock ?? formData.min_stock ?? 0) } : formData);
+        await masterApi[tab].update(editingItem.id, tab === 'price_list_lines' ? { ...formData, unit_price: Number(formData.unit_price || 0), reason: formData.reason?.trim() || undefined } : tab === 'materials' ? { ...formData, minimum_stock: Number(formData.minimum_stock ?? formData.min_stock ?? 0) } : formData);
         setNotice(tr('Data master berhasil diperbarui.', 'Master data updated successfully.'));
       } else {
         await masterApi[tab].create(tab === 'price_list_lines' ? { ...formData, unit_price: Number(formData.unit_price || 0) } : tab === 'materials' ? { ...formData, minimum_stock: Number(formData.minimum_stock ?? formData.min_stock ?? 0) } : formData);
@@ -899,6 +899,11 @@ export function MasterDataPage() {
                 <FormField label={tr('Harga Satuan (IDR)', 'Unit Price (IDR)')} required>
                   <NumericInput min={0} maximumFractionDigits={2} value={formData.unit_price ?? ''} onValueChange={rawValue => setFormData((current: any) => ({ ...current, unit_price: rawValue }))} placeholder="1500000" required />
                 </FormField>
+                {editingItem && Number(formData.unit_price) !== Number(editingItem.unit_price) && (
+                  <FormField label={tr('Alasan Perubahan Harga', 'Price Change Reason')} required hint={tr('Wajib diisi untuk perubahan harga.', 'Required for price changes.')}>
+                    <Textarea value={formData.reason || ''} onChange={e => setFormData({ ...formData, reason: e.target.value })} placeholder={tr('Contoh: penyesuaian biaya bahan baku', 'Example: raw-material cost adjustment')} rows={3} required />
+                  </FormField>
+                )}
               </>
             )}
 

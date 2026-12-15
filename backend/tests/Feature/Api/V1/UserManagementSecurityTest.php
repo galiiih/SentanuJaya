@@ -55,6 +55,29 @@ class UserManagementSecurityTest extends TestCase
         $this->actingAs($newUser)->getJson('/api/v1/dashboard/summary')->assertOk();
     }
 
+    public function test_role_change_requires_reason_and_records_auditable_snapshot(): void
+    {
+        $owner = User::factory()->create(['role' => 'OWNER']);
+        $staff = User::factory()->create(['role' => 'STAFF']);
+
+        $this->actingAs($owner)->putJson('/api/v1/users/' . $staff->id, ['role' => 'ADMIN'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.reason.0', 'Reason is required when changing a user role.');
+
+        $this->actingAs($owner)->putJson('/api/v1/users/' . $staff->id, [
+            'role' => 'ADMIN',
+            'reason' => 'Promosi menjadi pengelola operasional.',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $owner->id,
+            'action' => 'UPDATE_USER',
+            'entity_type' => 'USER',
+            'entity_id' => $staff->id,
+            'reason' => 'Promosi menjadi pengelola operasional.',
+        ]);
+    }
+
     public function test_inactive_user_cannot_login(): void
     {
         $user = User::factory()->create(['is_active' => false]);

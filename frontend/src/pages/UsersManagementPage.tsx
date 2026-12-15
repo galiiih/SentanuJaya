@@ -11,6 +11,7 @@ import {
   Select,
   Modal,
   PageHeader,
+  Textarea,
 } from '../components/ui';
 
 export type UserRecord = {
@@ -25,7 +26,7 @@ export type UserRecord = {
 const userApi = {
   list: () => axios.get<{ status: string; data: UserRecord[] }>('/api/v1/users', { withCredentials: true }).then(r => r.data.data),
   create: (data: { name: string; email: string; password?: string; role: string; is_active?: boolean }) => axios.post('/api/v1/users', data, { withCredentials: true }).then(r => r.data),
-  update: (id: string, data: { name?: string; email?: string; password?: string; role?: string; is_active?: boolean }) => axios.put(`/api/v1/users/${id}`, data, { withCredentials: true }).then(r => r.data),
+  update: (id: string, data: { name?: string; email?: string; password?: string; role?: string; is_active?: boolean; reason?: string }) => axios.put(`/api/v1/users/${id}`, data, { withCredentials: true }).then(r => r.data),
   delete: (id: string) => axios.delete(`/api/v1/users/${id}`, { withCredentials: true }).then(r => r.data),
 };
 
@@ -47,6 +48,7 @@ export default function UsersManagementPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'ADMIN' | 'OWNER' | 'STAFF'>('STAFF');
   const [isActive, setIsActive] = useState(true);
+  const [reason, setReason] = useState('');
 
   const loadUsers = async () => {
     setLoading(true);
@@ -72,6 +74,7 @@ export default function UsersManagementPage() {
     setPassword('');
     setRole('STAFF');
     setIsActive(true);
+    setReason('');
     setShowModal(true);
   };
 
@@ -82,6 +85,7 @@ export default function UsersManagementPage() {
     setPassword('');
     setRole(u.role);
     setIsActive(u.is_active);
+    setReason('');
     setShowModal(true);
   };
 
@@ -91,7 +95,11 @@ export default function UsersManagementPage() {
     setSuccess(null);
     try {
       if (editingUser) {
-        const payload: any = { name, email, role, is_active: isActive };
+        if (role !== editingUser.role && !reason.trim()) {
+          setError(en ? 'Reason is required when changing a user role.' : 'Alasan wajib diisi saat mengubah role pengguna.');
+          return;
+        }
+        const payload: any = { name, email, role, is_active: isActive, reason: reason.trim() || undefined };
         if (password.trim()) payload.password = password;
         await userApi.update(editingUser.id, payload);
         setSuccess((en ? 'User updated successfully.' : 'Pengguna berhasil diperbarui.'));
@@ -245,6 +253,16 @@ export default function UsersManagementPage() {
               </Select>
             </FormField>
           </div>
+
+          {editingUser && (
+            <FormField label={en ? 'Reason for role change' : 'Alasan perubahan role'} required={role !== editingUser.role}>
+              <Textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={en ? 'Required when role changes' : 'Wajib diisi saat role berubah'}
+              />
+            </FormField>
+          )}
 
           <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--color-border)]">
             <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>
