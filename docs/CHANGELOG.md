@@ -4,6 +4,14 @@ Catatan perubahan proyek. Waktu memakai SE Asia Standard Time (SEAST / UTC+07:00
 
 ## 2026-12-15
 
+### CI fix — PostgreSQL archive payload
+
+- **Oleh:** Hermes Agent
+- **Perubahan:** Archive audit kini bind payload gzip sebagai PDO LOB agar PostgreSQL menyimpannya sebagai `bytea`, bukan parameter teks UTF-8. Test Price List membandingkan nilai numerik lintas SQLite/PostgreSQL tanpa memaksa representasi decimal driver.
+- **Alasan:** CI PostgreSQL gagal pada byte gzip `0x8b`; PostgreSQL mengembalikan decimal `numeric` sebagai string terformat.
+- **Verifikasi:** Reproduksi CI diperiksa dari job `PHP & PostgreSQL Tests` pada commit `422dea1`: 217 tests, 1561 assertions, 1 error archive dan 1 failure representasi decimal. Setelah patch lokal: PHP lint lulus; `ArchiveAuditLogsTest|PriceListLineAuditTest` lulus, 2 tests dan 15 assertions; `git diff --check` lulus. CI baru belum dipush.
+- **Status:** Perbaikan lokal siap commit/push. Scheduler server tidak disentuh.
+
 ### Resume — Audit status dokumen stok
 
 - **Oleh:** Hermes Agent

@@ -72,7 +72,7 @@ class PriceListLineAuditTest extends TestCase
             ->where('entity_id', $line->id)
             ->sole();
 
-        $this->assertSame(['unit_price' => 100000], json_decode($audit->old_value, true, flags: JSON_THROW_ON_ERROR));
-        $this->assertSame(['unit_price' => 125000], json_decode($audit->new_value, true, flags: JSON_THROW_ON_ERROR));
+        $this->assertEquals(['unit_price' => 100000], json_decode($audit->old_value, true, flags: JSON_THROW_ON_ERROR));
+        $this->assertEquals(['unit_price' => 125000], json_decode($audit->new_value, true, flags: JSON_THROW_ON_ERROR));
     }
 }

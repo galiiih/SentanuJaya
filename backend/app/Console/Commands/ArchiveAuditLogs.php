@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use JsonException;
+use PDO;
 
 class ArchiveAuditLogs extends Command
 {
@@ -51,13 +52,7 @@ class ArchiveAuditLogs extends Command
                     throw new \RuntimeException('Audit archive compression failed.');
                 }
 
-                DB::table('audit_log_archives')->insert([
-                    'id' => (string) Str::uuid(),
-                    'payload' => $payload,
-                    'entry_count' => count($entries),
-                    'sha256' => hash('sha256', $json),
-                    'archived_at' => now(),
-                ]);
+                $this->insertArchive($payload, count($entries), hash('sha256', $json));
                 if (DB::getDriverName() === 'pgsql') {
                     DB::statement("SELECT set_config('sentanu.audit_archive', 'on', true)");
                 }
@@ -69,5 +64,18 @@ class ArchiveAuditLogs extends Command
         $this->info("Archived {$archived} audit logs.");
 
         return self::SUCCESS;
+    }
+
+    private function insertArchive(string $payload, int $entryCount, string $sha256): void
+    {
+        $statement = DB::connection()->getPdo()->prepare(
+            'INSERT INTO audit_log_archives (id, payload, entry_count, sha256, archived_at) VALUES (:id, :payload, :entry_count, :sha256, :archived_at)'
+        );
+        $statement->bindValue(':id', (string) Str::uuid());
+        $statement->bindValue(':payload', $payload, PDO::PARAM_LOB);
+        $statement->bindValue(':entry_count', $entryCount, PDO::PARAM_INT);
+        $statement->bindValue(':sha256', $sha256);
+        $statement->bindValue(':archived_at', now()->toDateTimeString());
+        $statement->execute();
     }
 }
